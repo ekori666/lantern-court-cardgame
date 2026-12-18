@@ -27,9 +27,9 @@ export function drawBackground(c, t) {
   c.fillStyle = g;
   c.fillRect(0, 0, FIELD.width, FIELD.height);
   c.fillStyle = 'rgba(255,240,200,0.9)';
-  c.beginPath(); c.arc(1080, 90, 34, 0, Math.PI*2); c.fill();
+  c.beginPath(); c.arc(220, 90, 34, 0, Math.PI*2); c.fill();
   c.fillStyle = 'rgba(242,201,76,0.15)';
-  c.beginPath(); c.arc(1080, 90, 60, 0, Math.PI*2); c.fill();
+  c.beginPath(); c.arc(220, 90, 60, 0, Math.PI*2); c.fill();
   c.fillStyle = '#1a1230';
   for (let i=0;i<8;i++){
     const x=i*170-30; const h=60+(i%4)*30;
@@ -149,6 +149,9 @@ function drawArt(c, art, suit, x, y, w, h) {
     c.beginPath(); c.moveTo(cx+w*0.12,cy-h*0.28); c.lineTo(cx+w*0.22,cy-h*0.42); c.lineTo(cx+w*0.05,cy-h*0.32); c.closePath(); c.fill();
     // tail
     c.beginPath(); c.moveTo(cx-w*0.18,cy+h*0.2); c.quadraticCurveTo(cx-w*0.4,cy+h*0.05,cx-w*0.35,cy-h*0.1); c.lineWidth=6; c.strokeStyle=col; c.stroke();
+    // snout
+    c.fillStyle=col; c.beginPath(); c.ellipse(cx, cy-h*0.05, w*0.1, h*0.07, 0,0,Math.PI*2); c.fill();
+    c.fillStyle='rgba(0,0,0,0.2)'; c.beginPath(); c.ellipse(cx+w*0.04, cy-h*0.04, w*0.04, h*0.03, 0,0,Math.PI*2); c.fill();
     // eye
     c.fillStyle='rgba(255,255,255,0.9)'; ell(cx+w*0.06,cy-h*0.18,w*0.04,h*0.04);
     c.fillStyle='#1b1428'; ell(cx+w*0.07,cy-h*0.18,w*0.02,h*0.02);
@@ -207,6 +210,7 @@ function drawArt(c, art, suit, x, y, w, h) {
   } else if (fam==='treant') {
     // trunk
     c.fillRect(cx-10, cy-h*0.1, 20, h*0.45);
+    c.fillStyle='rgba(0,0,0,0.25)'; c.fillRect(cx-4, cy-h*0.05, 8, h*0.35);
     // branches
     c.strokeStyle=col; c.lineWidth=4;
     c.beginPath(); c.moveTo(cx,cy-h*0.1); c.lineTo(cx-28,cy-h*0.35); c.stroke();
@@ -244,8 +248,13 @@ function drawArt(c, art, suit, x, y, w, h) {
     c.beginPath(); c.moveTo(cx-8,cy-h*0.2); c.lineTo(cx-30,cy-h*0.45); c.lineTo(cx,cy-h*0.25); c.closePath(); c.fill();
     c.beginPath(); c.moveTo(cx+8,cy-h*0.2); c.lineTo(cx+30,cy-h*0.45); c.lineTo(cx,cy-h*0.25); c.closePath(); c.fill();
     c.fillStyle=col;
+    // legs
+    c.fillRect(cx-12, cy+h*0.28, 5, h*0.2); c.fillRect(cx+7, cy+h*0.28, 5, h*0.2);
     // tail flame
     c.beginPath(); c.moveTo(cx-w*0.2,cy+h*0.25); c.quadraticCurveTo(cx-w*0.35,cy+h*0.05,cx-w*0.25,cy-h*0.05); c.fill();
+    // beak
+    c.fillStyle='rgba(255,220,120,0.9)'; c.beginPath(); c.moveTo(cx+10,cy-h*0.12); c.lineTo(cx+26,cy-h*0.1); c.lineTo(cx+10,cy-h*0.08); c.closePath(); c.fill();
+    c.fillStyle=col;
     // eye
     c.fillStyle='rgba(255,255,255,0.9)'; ell(cx+w*0.05,cy-h*0.14,w*0.035,h*0.035);
   } else if (fam==='archer') {
@@ -287,8 +296,8 @@ function drawArt(c, art, suit, x, y, w, h) {
         const a=i*Math.PI/6; 
         c.beginPath(); c.moveTo(cx+Math.cos(a)*8,cy+Math.sin(a)*8); c.lineTo(cx+Math.cos(a)*w*0.32,cy+Math.sin(a)*w*0.32); c.lineWidth=4; c.strokeStyle=col; c.stroke();
       }
-      c.fillStyle=col; ell(cx,cy,w*0.12,h*0.12);
-      c.fillStyle='rgba(255,255,255,0.6)'; ell(cx,cy,w*0.06,h*0.06);
+      c.fillStyle=col; ell(cx,cy,w*0.14,h*0.14);
+      c.fillStyle='rgba(255,255,255,0.75)'; ell(cx,cy,w*0.07,h*0.07);
     } else {
       // fireball flame
       c.beginPath(); c.moveTo(cx,cy-h*0.35); c.quadraticCurveTo(cx+w*0.25,cy,cx,cy+h*0.35); c.quadraticCurveTo(cx-w*0.25,cy,cx,cy-h*0.35); c.fill();
@@ -533,9 +542,14 @@ export function drawHpBar(c, side, x, y, hp, maxHp, shield) {
 }
 
 export function drawEnergy(c, x, y, energy, maxEnergy) {
-  const r = 12;
-  const gap = 28;
+  const r = 16;
+  const gap = 38;
   const startX = x - (maxEnergy * gap) / 2;
+  c.fillStyle = PALETTE.text;
+  c.font = `bold 14px ${FONT}`;
+  c.textAlign = 'left';
+  c.textBaseline = 'bottom';
+  c.fillText(`Energy ${energy}/${maxEnergy}`, startX, y - r - 8);
   for (let i = 0; i < maxEnergy; i++) {
     const cx = startX + i * gap + gap / 2;
     const filled = i < energy;
@@ -544,8 +558,14 @@ export function drawEnergy(c, x, y, energy, maxEnergy) {
     c.arc(cx, y, r, 0, Math.PI * 2);
     c.fill();
     c.strokeStyle = PALETTE.gold;
-    c.lineWidth = 1.5;
+    c.lineWidth = 2;
     c.stroke();
+    if (filled) {
+      c.fillStyle = 'rgba(255,255,255,0.4)';
+      c.beginPath();
+      c.arc(cx - 4, y - 4, 4, 0, Math.PI * 2);
+      c.fill();
+    }
   }
 }
 
