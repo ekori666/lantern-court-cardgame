@@ -546,7 +546,7 @@ function drawPlay(ctx, state) {
   }
 
   // energy panel in its own zone (left margin, clear of mat and hand)
-  render.drawEnergy(ctx, 55, 495, state.player.energy, state.player.maxEnergy);
+  render.drawEnergy(ctx, 8, 495, state.player.energy, state.player.maxEnergy);
 
   // turn banner animation (small, top-centre, does not cover backs fully)
   if (state.turnBanner.t > 0) {
