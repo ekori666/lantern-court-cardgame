@@ -365,7 +365,20 @@ function drawTitle(ctx) {
   ctx.font = `italic 13px ${FONT}`;
   ctx.fillText('AI plays from the same 36-card pool — no hidden bonuses.', FIELD.width / 2, 330);
 
-  // lower frame scene: sample cards fanned + rival portraits
+  const RIVAL_HP = [26, 30, 34, 38, 44];
+  // rival strip: all 5 portraits and names
+  const rivalsY = 355;
+  const stripStart = (FIELD.width - 5 * 210) / 2;
+  for (let i = 0; i < 5; i++) {
+    const rx = stripStart + i * 210;
+    render.drawPortrait(ctx, 'rival', rx, rivalsY, 58, RIVAL_HP[i], RIVAL_HP[i], rivalName(i), rivalTitle(i));
+    ctx.fillStyle = PALETTE.muted;
+    ctx.font = `11px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(`HP ${RIVAL_HP[i]}`, rx + 29, rivalsY + 74);
+  }
+
+  // lower frame scene: sample cards fanned
   const sampleCards = CARDS.slice(0, 6);
   let sx = 120;
   for (let i = 0; i < sampleCards.length; i++) {
@@ -520,7 +533,7 @@ function drawPlay(ctx, state) {
   ctx.font = `11px ${FONT}`; ctx.fillStyle = PALETTE.muted;
   ctx.fillText('HP', 100, FIELD.height - 78);
   let px = 100;
-  const py = FIELD.height - 52;
+  const py = FIELD.height - 95;
   if (state.player.shield > 0) {
     ctx.fillStyle = 'rgba(90,169,255,0.25)'; render.roundRect(ctx, px, py, 70, 24, 12); ctx.fill();
     ctx.fillStyle = '#5aa9ff'; ctx.font = `bold 12px ${FONT}`; ctx.textAlign = 'center';
@@ -532,8 +545,8 @@ function drawPlay(ctx, state) {
     ctx.fillText('Poison ' + state.player.poison, px + 35, py + 12);
   }
 
-  // energy gems bottom-centre-left
-  render.drawEnergy(ctx, 280, 575, state.player.energy, state.player.maxEnergy);
+  // energy panel in its own zone (left margin, clear of mat and hand)
+  render.drawEnergy(ctx, 55, 495, state.player.energy, state.player.maxEnergy);
 
   // turn banner animation (small, top-centre, does not cover backs fully)
   if (state.turnBanner.t > 0) {
@@ -574,12 +587,16 @@ function drawPlay(ctx, state) {
     ctx.fillStyle = PALETTE.text; ctx.font = `12px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(txt, FIELD.width - 170, 297);
   }
-  ctx.fillStyle = 'rgba(0,0,0,0.35)'; render.roundRect(ctx, 16, FIELD.height - 40, 150, 26, 13); ctx.fill();
-  ctx.fillStyle = PALETTE.muted; ctx.font = `11px ${FONT}`; ctx.textAlign = 'left';
-  ctx.fillText(`Deck ${state.player.deck.length}  Discard ${state.player.discard.length}`, 24, FIELD.height - 24);
-  ctx.fillStyle = 'rgba(0,0,0,0.35)'; render.roundRect(ctx, FIELD.width - 166, FIELD.height - 40, 150, 26, 13); ctx.fill();
-  ctx.fillStyle = PALETTE.muted; ctx.font = `11px ${FONT}`; ctx.textAlign = 'right';
-  ctx.fillText(`Rival deck ${state.rival.deck.length}`, FIELD.width - 24, FIELD.height - 24);
+  // deck / discard chip, separate zone above bottom edge
+  ctx.fillStyle = 'rgba(0,0,0,0.42)'; render.roundRect(ctx, 16, FIELD.height - 34, 210, 28, 14); ctx.fill();
+  ctx.strokeStyle = 'rgba(242,201,76,0.35)'; ctx.lineWidth = 1; render.roundRect(ctx, 16, FIELD.height - 34, 210, 28, 14); ctx.stroke();
+  ctx.fillStyle = PALETTE.muted; ctx.font = `11px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(`Deck ${state.player.deck.length}   Discard ${state.player.discard.length}`, 28, FIELD.height - 20);
+  // rival deck chip, separate from END TURN button
+  ctx.fillStyle = 'rgba(0,0,0,0.42)'; render.roundRect(ctx, FIELD.width - 190, FIELD.height - 34, 174, 28, 14); ctx.fill();
+  ctx.strokeStyle = 'rgba(242,201,76,0.35)'; ctx.lineWidth = 1; render.roundRect(ctx, FIELD.width - 190, FIELD.height - 34, 174, 28, 14); ctx.stroke();
+  ctx.fillStyle = PALETTE.muted; ctx.font = `11px ${FONT}`; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  ctx.fillText(`Rival deck ${state.rival.deck.length}`, FIELD.width - 24, FIELD.height - 20);
 }
 function drawDraft(ctx) {
   ctx.fillStyle = 'rgba(0,0,0,0.55)';

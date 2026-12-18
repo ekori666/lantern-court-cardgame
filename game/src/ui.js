@@ -23,7 +23,7 @@ export function buttonsFor(screen, state) {
     }
     bs.push({ id: 'filter_all', label: 'all', x: 640, y: 50, w: 80, h: 36 });
   } else if (screen === 'play') {
-    bs.push({ id: 'endturn', label: 'END TURN', x: FIELD.width - 170, y: FIELD.height - 90, w: 150, h: 60 });
+    bs.push({ id: 'endturn', label: 'END TURN', x: FIELD.width - 195, y: FIELD.height - 118, w: 175, h: 56 });
     bs.push({ id: 'help', label: '?', x: 20, y: 64, w: 40, h: 32 });
     bs.push({ id: 'mute', label: 'Mute', x: 70, y: 64, w: 70, h: 32 });
   } else if (screen === 'result') {
