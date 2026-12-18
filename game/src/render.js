@@ -357,7 +357,7 @@ export function drawCardFace(c, card, x, y, w, h, opts = {}) {
   c.font = `${Math.round(w * 0.09)}px ${FONT}`;
   c.fillText(typeLine, x + w / 2, nameY + Math.round(w*0.13), w - 12);
   // rules box (max 3 lines)
-  const rulesY = nameY + Math.round(w*0.13) + 14;
+  const rulesY = nameY + Math.round(w*0.13) + Math.round(w*0.09) + 6;
   const rulesBottom = y + h - (card.type==='creature' ? 42 : 18);
   c.fillStyle = PALETTE.muted;
   c.font = `${Math.round(w * 0.085)}px ${FONT}`;
@@ -573,10 +573,13 @@ export function drawFloats(c, state) {
   for (const f of state.floats) {
     const alpha = Math.max(0, f.life / f.maxLife);
     c.globalAlpha = alpha;
-    c.fillStyle = f.color;
+    c.strokeStyle = 'rgba(0,0,0,0.9)';
+    c.lineWidth = 4;
     c.font = `bold 22px ${FONT}`;
     c.textAlign = 'center';
     c.textBaseline = 'middle';
+    c.strokeText(f.text, f.x, f.y);
+    c.fillStyle = f.color;
     c.fillText(f.text, f.x, f.y);
     c.globalAlpha = 1;
   }

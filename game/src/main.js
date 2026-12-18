@@ -672,7 +672,7 @@ function stageCover(s) {
   st.turn = 'player';
   st.turnBanner = { text: 'YOUR TURN', t: 0 };
   st.log = ['Blaze Drake hits Koi Guardian -6'];
-  st.floats = [{ x: 700, y: 220, text: '-6', color: '#ff6b6b', life: 1, maxLife: 1, vy: 0 }];
+  st.floats = [{ x: 325, y: 200, text: '-6', color: '#ff6b6b', life: 1, maxLife: 1, vy: 0 }];
   return st;
 }
 function stageBoss(s) {
@@ -694,7 +694,7 @@ function stageBoss(s) {
   st.turn = 'player';
   st.turnBanner = { text: 'YOUR TURN', t: 0 };
   st.log = ['Grand Lantern hits Phoenix -4'];
-  st.floats = [{ x: 700, y: 220, text: '-4', color: '#ff6b6b', life: 1, maxLife: 1, vy: 0 }, { x: 320, y: 430, text: '+5', color: '#6fcf6f', life: 1, maxLife: 1, vy: 0 }];
+  st.floats = [{ x: 325, y: 200, text: '-4', color: '#ff6b6b', life: 1, maxLife: 1, vy: 0 }, { x: 320, y: 430, text: '+5', color: '#6fcf6f', life: 1, maxLife: 1, vy: 0 }];
   return st;
 }
 
