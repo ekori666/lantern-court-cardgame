@@ -4,7 +4,7 @@ export function buttonsFor(screen, state) {
   const bs = [];
   if (screen === 'title') {
     const cx = FIELD.width / 2;
-    const y0 = 490;
+    const y0 = 455;
     const bw = 220, gap = 20;
     const total = 4 * bw + 3 * gap;
     const startX = cx - total / 2;
@@ -37,7 +37,7 @@ export function buttonsFor(screen, state) {
     bs.push({ id: 'title', label: 'Title', x: cx - 60, y: 580, w: 120, h: 40 });
   } else if (screen === 'relicdraft') {
     for (let i = 0; i < 3; i++) {
-      bs.push({ id: 'relicdraft_' + i, label: 'Choose', x: 260 + i * 270, y: 580, w: 220, h: 40 });
+      bs.push({ id: 'relicdraft_' + i, label: 'Choose', x: 245 + i * 290, y: 590, w: 250, h: 40 });
     }
   } else if (screen === 'draft') {
     for (let i = 0; i < 3; i++) {

@@ -414,6 +414,11 @@ export function drawArt(c, art, suit, x, y, w, h, card) {
     c.beginPath(); c.arc(ex - r * 0.15, ey - r * 0.2, r * 0.22, 0, Math.PI * 2); c.fill();
   }
 
+  // darker outline + shading pass around subject
+  c.save();
+  c.shadowColor = 'rgba(0,0,0,0.6)';
+  c.shadowBlur = 5;
+  c.shadowOffsetY = 2;
   if (art === 'fox' || art === 'viper') {
     ell(c, cx, cy + h * 0.12, w * 0.24, h * 0.20);
     ell(c, cx, cy - h * 0.12, w * 0.17, h * 0.16);
@@ -903,6 +908,7 @@ export function drawArt(c, art, suit, x, y, w, h, card) {
   } else {
     ell(c, cx, cy, w * 0.26, h * 0.26);
   }
+  c.restore();
   // rim light pass
   c.save();
   const rim = c.createRadialGradient(cx - w * 0.22, cy - h * 0.28, 2, cx - w * 0.22, cy - h * 0.28, w * 0.55);
@@ -994,7 +1000,7 @@ export function drawCardFace(c, card, x, y, w, h, opts = {}) {
   c.shadowBlur = 0;
 
   // rules
-  const rulesGap = h > 250 ? Math.round(w * 0.07) + 6 : Math.round(w * 0.07) + 2;
+  const rulesGap = h > 250 ? Math.round(w * 0.07) + 12 : Math.round(w * 0.07) + 8;
   const rulesY = nameY + typeGap + rulesGap;
   c.fillStyle = '#e8e0d0';
   c.textAlign = 'center';

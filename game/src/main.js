@@ -204,6 +204,7 @@ function handlePlayClick(x, y) {
     const cx = startX + i * (CARD_W + 10);
     if (x >= cx && x <= cx + CARD_W && y >= handY - 24 && y <= handY + CARD_H) {
       const card = cardById(hand[i]);
+      if (!card) return;
       if (state.player.energy < card.cost) return;
       if (card.type === 'creature') {
         if (state.player.board.length < 4) {
@@ -290,6 +291,7 @@ window.addEventListener('keydown', (e) => {
     const idx = Number(e.key) - 1;
     if (idx < state.player.hand.length) {
       const card = cardById(state.player.hand[idx]);
+      if (!card) return;
       if (state.player.energy >= card.cost) {
         if (card.type === 'creature' && state.player.board.length < 4) {
           playCreature(state, 'player', idx); audio.playCard();
@@ -428,7 +430,7 @@ function drawTitle(ctx) {
   let sx = 90;
   for (let i = 0; i < sampleCards.length; i++) {
     ctx.save();
-    ctx.translate(sx + i * 165, 560);
+    ctx.translate(sx + i * 165, 600);
     ctx.rotate((i - 3) * 0.09);
     render.drawCardFace(ctx, sampleCards[i], -70, -98, 140, 196, {});
     ctx.restore();
@@ -436,11 +438,11 @@ function drawTitle(ctx) {
   // lantern reflections
   for (let i = 0; i < 8; i++) {
     const rx = 100 + i * 150;
-    const rg = ctx.createRadialGradient(rx, 680, 2, rx, 680, 45);
+    const rg = ctx.createRadialGradient(rx, 720, 2, rx, 720, 45);
     rg.addColorStop(0, 'rgba(242,201,76,0.20)');
     rg.addColorStop(1, 'rgba(242,201,76,0)');
     ctx.fillStyle = rg;
-    ctx.fillRect(rx - 45, 635, 90, 90);
+    ctx.fillRect(rx - 45, 675, 90, 90);
   }
 }
 function drawRivals(ctx) {
@@ -559,7 +561,7 @@ function drawPlay(ctx, state) {
     ctx.fillStyle = '#e5534b';
     ctx.beginPath(); ctx.arc(ix + 14, iy + 11, 5, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = PALETTE.text; ctx.font = `bold 10px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillText(state.rivalIntent.replace('Intent: ', ''), ix + 26, iy + 11);
+    ctx.fillText(state.rivalIntent, ix + 26, iy + 11);
   }
   // rival HP block top-right (HP label moved clear of lantern string)
   render.drawPortrait(ctx, 'rival', FIELD.width - 210, 30, 56, state.rival.hp, state.rival.maxHp, rivalName(state.rivalIndex), rivalTitle(state.rivalIndex));
@@ -662,6 +664,7 @@ function drawPlay(ctx, state) {
   const handY = FIELD.height - 200;
   for (let i = 0; i < hand.length; i++) {
     const card = cardById(hand[i]);
+    if (!card) continue;
     const hover = state.hover === i;
     const selected = state.selectedHand === i || (state.pendingSpell && state.pendingSpell.handIndex === i);
     const lift = selected ? -20 : (hover ? -10 : 0);
@@ -857,7 +860,7 @@ function drawRelicArt(ctx, r, cx, cy, scale = 1) {
 }
 
 function drawRelicDraft(ctx) {
-  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
   ctx.fillRect(0, 0, FIELD.width, FIELD.height);
   ctx.fillStyle = PALETTE.gold;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -870,7 +873,7 @@ function drawRelicDraft(ctx) {
   for (let i = 0; i < 3; i++) {
     const rid = relicDraftChoices[i];
     const r = relicById(rid);
-    const x = 260 + i * 270, y = 230, w = 220, h = 330;
+    const x = 245 + i * 290, y = 200, w = 250, h = 370;
     // gradient card background
     const grad = ctx.createLinearGradient(x, y, x, y + h);
     grad.addColorStop(0, 'rgba(46,30,78,0.96)');
@@ -886,15 +889,15 @@ function drawRelicDraft(ctx) {
     ctx.shadowBlur = 0;
     ctx.restore();
     ctx.fillStyle = PALETTE.gold; ctx.font = `bold 22px ${FONT}`; ctx.textAlign = 'center';
-    ctx.fillText(r ? r.name : rid, x + 110, y + 58);
+    ctx.fillText(r ? r.name : rid, x + 125, y + 62);
     ctx.fillStyle = PALETTE.muted; ctx.font = `14px ${FONT}`;
-    ctx.fillText(r ? r.desc : '', x + 110, y + 88);
+    ctx.fillText(r ? r.desc : '', x + 125, y + 95);
     // large relic art
-    drawRelicArt(ctx, r, x + 110, y + 195, 1.0);
+    drawRelicArt(ctx, r, x + 125, y + 210, 1.25);
     ctx.fillStyle = PALETTE.muted; ctx.font = `12px ${FONT}`;
-    ctx.fillText(r ? r.effect.kind : '', x + 110, y + 285);
+    ctx.fillText(r ? r.effect.kind : '', x + 125, y + 305);
     ctx.fillStyle = PALETTE.muted; ctx.font = `11px ${FONT}`;
-    ctx.fillText('owned relics apply next duel', x + 110, y + 312);
+    ctx.fillText('owned relics apply next duel', x + 125, y + 332);
   }
   // bottom fill: owned relics + deck strip + scene
   ctx.fillStyle = 'rgba(0,0,0,0.35)';

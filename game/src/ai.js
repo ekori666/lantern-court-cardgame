@@ -73,7 +73,7 @@ export function runAI(state, onDone) {
       progress = false;
       const p = state.rival;
       const candidates = p.hand.map((id, i) => ({ id, i, card: cardById(id) }))
-        .filter(o => o.card.cost <= p.energy)
+        .filter(o => o.card && o.card.cost <= p.energy)
         .sort((a, b) => b.card.cost - a.card.cost);
       for (const o of candidates) {
         if (o.card.type === 'creature' && p.board.length >= MAX_BOARD) continue;
