@@ -1000,15 +1000,15 @@ export function drawCardFace(c, card, x, y, w, h, opts = {}) {
   c.shadowBlur = 0;
 
   // rules
-  const rulesGap = h > 250 ? Math.round(w * 0.07) + 12 : Math.round(w * 0.07) + 8;
+  const rulesGap = h > 250 ? Math.round(w * 0.07) + 4 : Math.round(w * 0.07) + 2;
   const rulesY = nameY + typeGap + rulesGap;
   c.fillStyle = '#e8e0d0';
   c.textAlign = 'center';
   c.textBaseline = 'top';
   // narrower text column keeps rules clear of the ATK/HP badges at the bottom corners
-  const ruleColW = w - 40;
-  const ruleColX = x + 20;
-  const bottomMargin = 30;
+  const ruleColW = w - 48;
+  const ruleColX = x + 24;
+  const bottomMargin = 40;
   const availableH = (y + h - bottomMargin) - rulesY;
   // auto-fit font size so the full rules text fits (no ellipsis)
   let ruleFontSize = Math.max(8, Math.round(w * 0.08));
