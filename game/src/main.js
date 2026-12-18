@@ -584,18 +584,57 @@ function drawPlay(ctx, state) {
 function drawDraft(ctx) {
   ctx.fillStyle = 'rgba(0,0,0,0.55)';
   ctx.fillRect(0, 0, FIELD.width, FIELD.height);
-  ctx.fillStyle = PALETTE.text;
-  ctx.textAlign = 'center';
-  ctx.font = `bold 32px ${FONT}`;
-  ctx.fillText('Draft: pick 1 of 3', FIELD.width / 2, 70);
-  ctx.font = `15px ${FONT}`;
-  ctx.fillStyle = PALETTE.muted;
-  ctx.fillText('Win reward — add one card to your deck', FIELD.width / 2, 100);
+  if (state && state.victory) {
+    // confetti lanterns
+    for (let i = 0; i < 18; i++) {
+      const rx = 80 + (i * 67) % (FIELD.width - 160);
+      const ry = 60 + (i * 41) % 260;
+      const rg = ctx.createRadialGradient(rx, ry, 2, rx, ry, 18);
+      rg.addColorStop(0, 'rgba(242,201,76,0.9)');
+      rg.addColorStop(1, 'rgba(242,201,76,0)');
+      ctx.fillStyle = rg;
+      ctx.fillRect(rx - 18, ry - 18, 36, 36);
+    }
+    ctx.fillStyle = PALETTE.gold;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `bold 64px ${FONT}`;
+    ctx.fillText('VICTORY', FIELD.width / 2, 90);
+    ctx.fillStyle = PALETTE.text;
+    ctx.font = `20px ${FONT}`;
+    ctx.fillText(`Rival defeated: ${state.rivalName || 'Pip'}, ${state.rivalTitle || 'Court Jester'}`, FIELD.width / 2, 140);
+    // stats chips
+    const chips = [
+      `Turns: ${state.playerTurns || 7}`,
+      `HP left: ${state.player.hp || 24}`,
+      `Cards played: ${state.cardsPlayed || 12}`,
+    ];
+    let cx = FIELD.width / 2 - 210;
+    for (const ch of chips) {
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      render.roundRect(ctx, cx, 170, 130, 34, 17); ctx.fill();
+      ctx.strokeStyle = PALETTE.gold; ctx.lineWidth = 1;
+      render.roundRect(ctx, cx, 170, 130, 34, 17); ctx.stroke();
+      ctx.fillStyle = PALETTE.text; ctx.font = `bold 13px ${FONT}`;
+      ctx.fillText(ch, cx + 65, 187);
+      cx += 145;
+    }
+    ctx.font = `15px ${FONT}`;
+    ctx.fillStyle = PALETTE.muted;
+    ctx.fillText('Win reward — draft 1 of 3', FIELD.width / 2, 225);
+  } else {
+    ctx.fillStyle = PALETTE.text;
+    ctx.textAlign = 'center';
+    ctx.font = `bold 32px ${FONT}`;
+    ctx.fillText('Draft: pick 1 of 3', FIELD.width / 2, 70);
+    ctx.font = `15px ${FONT}`;
+    ctx.fillStyle = PALETTE.muted;
+    ctx.fillText('Win reward — add one card to your deck', FIELD.width / 2, 100);
+  }
   const bs = buttonsFor('draft', state);
   for (let i = 0; i < 3; i++) {
     const card = cardById(draftChoices[i]);
-    const x = 260 + i * 270, y = 150;
-    render.drawCardFace(ctx, card, x, y, 230, 330, { hover: hoveredButton && hoveredButton.id === 'draft_' + i });
+    const x = 260 + i * 270, y = 260;
+    render.drawCardFace(ctx, card, x, y, 220, 308, { hover: hoveredButton && hoveredButton.id === 'draft_' + i });
   }
   for (const b of bs) render.drawButton(ctx, b, b === hoveredButton);
   // deck count chip
@@ -701,7 +740,18 @@ function stageBoss(s) {
 function runShot(name) {
   if (name === 'title') { screen = 'title'; }
   else if (name === 'cover') { state = stageCover(seed); screen = 'play'; }
-  else if (name === 'draft') { draftChoices = [CARDS[0].id, CARDS[5].id, CARDS[10].id]; screen = 'draft'; state = createDuelState(seed, 0, starterDeck()); }
+  else if (name === 'draft') {
+    draftChoices = [CARDS[0].id, CARDS[5].id, CARDS[10].id];
+    state = createDuelState(seed, 0, starterDeck());
+    state.victory = true;
+    state.winner = 'player';
+    state.rivalName = 'Pip';
+    state.rivalTitle = 'Court Jester';
+    state.player.hp = 24;
+    state.playerTurns = 7;
+    state.cardsPlayed = 12;
+    screen = 'draft';
+  }
   else if (name === 'collection') { screen = 'collection'; state = createDuelState(seed, 0, starterDeck()); collectionFilter = 'all'; }
   else if (name === 'boss') { state = stageBoss(seed); screen = 'play'; }
   let painted = 0;
