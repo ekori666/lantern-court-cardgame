@@ -359,15 +359,15 @@ function drawTitle(ctx) {
     'Guard must be attacked first. Swift attacks immediately. Venom kills any creature it damages.',
     'Reduce rival HP to 0 to win. Your HP 0 means defeat.',
   ];
-  y = 265;
+  y = 255;
   for (const r of rules) { ctx.fillText(r, FIELD.width / 2, y); y += 18; }
   ctx.fillStyle = PALETTE.gold;
   ctx.font = `italic 13px ${FONT}`;
-  ctx.fillText('AI plays from the same 36-card pool — no hidden bonuses.', FIELD.width / 2, 330);
+  ctx.fillText('AI plays from the same 36-card pool — no hidden bonuses.', FIELD.width / 2, 310);
 
   const RIVAL_HP = [26, 30, 34, 38, 44];
-  // rival strip: all 5 portraits and names
-  const rivalsY = 355;
+  // rival strip: own row, fully visible, nothing overlapping
+  const rivalsY = 335;
   const stripStart = (FIELD.width - 5 * 210) / 2;
   for (let i = 0; i < 5; i++) {
     const rx = stripStart + i * 210;
@@ -375,15 +375,15 @@ function drawTitle(ctx) {
     ctx.fillStyle = PALETTE.muted;
     ctx.font = `11px ${FONT}`;
     ctx.textAlign = 'center';
-    ctx.fillText(`HP ${RIVAL_HP[i]}`, rx + 29, rivalsY + 74);
+    ctx.fillText(`HP ${RIVAL_HP[i]}`, rx + 29, rivalsY + 78);
   }
 
-  // lower frame scene: sample cards fanned
+  // lower frame scene: sample cards fanned (below buttons)
   const sampleCards = CARDS.slice(0, 6);
   let sx = 120;
   for (let i = 0; i < sampleCards.length; i++) {
     ctx.save();
-    ctx.translate(sx + i * 40, 470);
+    ctx.translate(sx + i * 40, 620);
     ctx.rotate((i - 2.5) * 0.12);
     render.drawCardFace(ctx, sampleCards[i], -60, -85, 120, 168, {});
     ctx.restore();
@@ -501,39 +501,40 @@ function drawPlay(ctx, state) {
   ctx.fillStyle = PALETTE.text; ctx.font = `bold 14px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(state.turn === 'player' ? 'YOUR TURN' : 'RIVAL TURN', 95, 37);
 
-  // rival HP block top-right
+  // rival HP block top-right (HP label moved clear of lantern string)
   render.drawPortrait(ctx, 'rival', FIELD.width - 210, 30, 56, state.rival.hp, state.rival.maxHp, rivalName(state.rivalIndex), rivalTitle(state.rivalIndex));
   ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
   ctx.font = `bold 44px ${FONT}`; ctx.fillStyle = PALETTE.text;
-  ctx.fillText(state.rival.hp, FIELD.width - 30, 60);
+  ctx.fillText(state.rival.hp, FIELD.width - 30, 58);
   ctx.font = `11px ${FONT}`; ctx.fillStyle = PALETTE.muted;
-  ctx.fillText('HP', FIELD.width - 30, 95);
+  ctx.fillText('HP', FIELD.width - 30, 112);
   let rx = FIELD.width - 210;
+  const ry = 128;
   if (state.rival.shield > 0) {
-    ctx.fillStyle = 'rgba(90,169,255,0.25)'; render.roundRect(ctx, rx, 105, 70, 24, 12); ctx.fill();
+    ctx.fillStyle = 'rgba(90,169,255,0.25)'; render.roundRect(ctx, rx, ry, 70, 24, 12); ctx.fill();
     ctx.fillStyle = '#5aa9ff'; ctx.font = `bold 12px ${FONT}`; ctx.textAlign = 'center';
-    ctx.fillText('Shield ' + state.rival.shield, rx + 35, 117); rx += 78;
+    ctx.fillText('Shield ' + state.rival.shield, rx + 35, ry + 12); rx += 78;
   }
   if (state.rival.poison > 0) {
-    ctx.fillStyle = 'rgba(111,207,111,0.25)'; render.roundRect(ctx, rx, 105, 70, 24, 12); ctx.fill();
+    ctx.fillStyle = 'rgba(111,207,111,0.25)'; render.roundRect(ctx, rx, ry, 70, 24, 12); ctx.fill();
     ctx.fillStyle = '#6fcf6f'; ctx.font = `bold 12px ${FONT}`; ctx.textAlign = 'center';
-    ctx.fillText('Poison ' + state.rival.poison, rx + 35, 117);
+    ctx.fillText('Poison ' + state.rival.poison, rx + 35, ry + 12);
   }
 
-  // player HP block bottom-left (stacked)
-  render.drawPortrait(ctx, 'player', 30, FIELD.height - 175, 56, state.player.hp, state.player.maxHp, '', '');
+  // player HP block bottom-left (separate zones, no overlap)
+  render.drawPortrait(ctx, 'player', 30, FIELD.height - 180, 56, state.player.hp, state.player.maxHp, '', '');
   ctx.textAlign = 'left'; ctx.textBaseline = 'top';
   ctx.font = `bold 14px ${FONT}`; ctx.fillStyle = PALETTE.text;
-  ctx.fillText('You', 100, FIELD.height - 175);
+  ctx.fillText('You', 96, FIELD.height - 180);
   ctx.font = `11px ${FONT}`; ctx.fillStyle = PALETTE.muted;
-  ctx.fillText('Court', 100, FIELD.height - 158);
+  ctx.fillText('Court', 96, FIELD.height - 163);
   ctx.textBaseline = 'middle';
   ctx.font = `bold 44px ${FONT}`; ctx.fillStyle = PALETTE.text;
-  ctx.fillText(state.player.hp, 100, FIELD.height - 118);
+  ctx.fillText(state.player.hp, 96, FIELD.height - 128);
   ctx.font = `11px ${FONT}`; ctx.fillStyle = PALETTE.muted;
-  ctx.fillText('HP', 100, FIELD.height - 78);
-  let px = 100;
-  const py = FIELD.height - 95;
+  ctx.fillText('HP', 160, FIELD.height - 128);
+  let px = 96;
+  const py = FIELD.height - 86;
   if (state.player.shield > 0) {
     ctx.fillStyle = 'rgba(90,169,255,0.25)'; render.roundRect(ctx, px, py, 70, 24, 12); ctx.fill();
     ctx.fillStyle = '#5aa9ff'; ctx.font = `bold 12px ${FONT}`; ctx.textAlign = 'center';

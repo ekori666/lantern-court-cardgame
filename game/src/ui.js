@@ -4,12 +4,14 @@ export function buttonsFor(screen, state) {
   const bs = [];
   if (screen === 'title') {
     const cx = FIELD.width / 2;
-    const y0 = 360;
-    const gap = 58;
-    bs.push({ id: 'play', label: 'Quick Duel', x: cx - 130, y: y0, w: 260, h: 46 });
-    bs.push({ id: 'rivals', label: 'Rivals', x: cx - 130, y: y0 + gap, w: 260, h: 46 });
-    bs.push({ id: 'collection', label: 'Collection', x: cx - 130, y: y0 + gap * 2, w: 260, h: 46 });
-    bs.push({ id: 'howto', label: 'How to Play', x: cx - 130, y: y0 + gap * 3, w: 260, h: 46 });
+    const y0 = 430;
+    const bw = 220, gap = 20;
+    const total = 4 * bw + 3 * gap;
+    const startX = cx - total / 2;
+    bs.push({ id: 'play', label: 'Quick Duel', x: startX, y: y0, w: bw, h: 46 });
+    bs.push({ id: 'rivals', label: 'Rivals', x: startX + (bw + gap), y: y0, w: bw, h: 46 });
+    bs.push({ id: 'collection', label: 'Collection', x: startX + 2 * (bw + gap), y: y0, w: bw, h: 46 });
+    bs.push({ id: 'howto', label: 'How to Play', x: startX + 3 * (bw + gap), y: y0, w: bw, h: 46 });
   } else if (screen === 'rivals') {
     for (let i = 0; i < 5; i++) {
       bs.push({ id: 'rival_' + i, label: `Rival ${i + 1}`, x: 160 + i * 200, y: 260, w: 180, h: 220 });

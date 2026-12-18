@@ -216,6 +216,37 @@ export function drawBackground(c, t) {
     c.fillStyle = rg;
     c.fillRect(rx - 46, ry - 46, 92, 92);
   }
+  // glow pools in left/right thirds of mat interior
+  for (const gx of [mx + mw * 0.22, mx + mw * 0.78]) {
+    const gy = my + mh * 0.45;
+    const rg = c.createRadialGradient(gx, gy, 4, gx, gy, 90);
+    rg.addColorStop(0, 'rgba(242,201,76,0.14)');
+    rg.addColorStop(1, 'rgba(242,201,76,0)');
+    c.fillStyle = rg;
+    c.fillRect(gx - 90, gy - 90, 180, 180);
+  }
+  // side stalls / crowd silhouettes at mat edges
+  c.fillStyle = 'rgba(10,6,20,0.55)';
+  for (const side of [0, 1]) {
+    const baseX = side === 0 ? mx - 18 : mx + mw + 2;
+    for (let i = 0; i < 7; i++) {
+      const x = baseX + (side === 0 ? 0 : -12);
+      const h = 30 + (i % 4) * 14;
+      c.fillRect(x, my + mh - h - 10, 12, h);
+      c.beginPath();
+      c.arc(x + 6, my + mh - h - 14, 6, 0, Math.PI * 2);
+      c.fill();
+    }
+    // stall awning
+    c.fillStyle = 'rgba(120,60,30,0.5)';
+    c.fillRect(baseX - 4, my + mh - 95, 20, 8);
+    c.fillStyle = 'rgba(10,6,20,0.55)';
+  }
+  // embroidered corner medallions (extra court detail)
+  c.fillStyle = 'rgba(242,201,76,0.35)';
+  for (const [cx, cy] of [[mx + mw * 0.33, my + 30], [mx + mw * 0.66, my + 30], [mx + mw * 0.33, my + mh - 30], [mx + mw * 0.66, my + mh - 30]]) {
+    c.beginPath(); c.arc(cx, cy, 6, 0, Math.PI * 2); c.fill();
+  }
 }
 
 export function drawSuitIcon(c, suit, x, y, size) {
@@ -391,21 +422,35 @@ export function drawArt(c, art, suit, x, y, w, h, card) {
     c.fillStyle = col;
     eye(cx + w * 0.22, cy - h * 0.03, 5);
   } else if (art === 'moth' || art === 'sprite') {
-    ell(c, cx, cy, w * 0.10, h * 0.12);
-    ell(c, cx - w * 0.24, cy, w * 0.24, h * 0.34, -0.42);
-    ell(c, cx + w * 0.24, cy, w * 0.24, h * 0.34, 0.42);
-    // wing inner
-    c.fillStyle = 'rgba(255,255,255,0.35)';
-    ell(c, cx - w * 0.24, cy, w * 0.12, h * 0.18, -0.42, 'rgba(255,255,255,0.35)');
-    ell(c, cx + w * 0.24, cy, w * 0.12, h * 0.18, 0.42, 'rgba(255,255,255,0.35)');
+    // wings (behind body)
     c.fillStyle = col;
+    ell(c, cx - w * 0.26, cy + h * 0.02, w * 0.26, h * 0.34, -0.35);
+    ell(c, cx + w * 0.26, cy + h * 0.02, w * 0.26, h * 0.34, 0.35);
+    // wing inner pattern
+    c.fillStyle = 'rgba(255,255,255,0.30)';
+    ell(c, cx - w * 0.26, cy + h * 0.02, w * 0.14, h * 0.18, -0.35, 'rgba(255,255,255,0.30)');
+    ell(c, cx + w * 0.26, cy + h * 0.02, w * 0.14, h * 0.18, 0.35, 'rgba(255,255,255,0.30)');
+    c.fillStyle = col;
+    // body
+    ell(c, cx, cy + h * 0.06, w * 0.13, h * 0.24);
+    // head
+    ell(c, cx, cy - h * 0.22, w * 0.11, h * 0.11);
     // antennae
     c.strokeStyle = col; c.lineWidth = 1.5;
-    c.beginPath(); c.moveTo(cx - 4, cy - h * 0.12); c.quadraticCurveTo(cx - 14, cy - h * 0.38, cx - 20, cy - h * 0.44); c.stroke();
-    c.beginPath(); c.moveTo(cx + 4, cy - h * 0.12); c.quadraticCurveTo(cx + 14, cy - h * 0.38, cx + 20, cy - h * 0.44); c.stroke();
-    // body highlight
-    c.fillStyle = 'rgba(255,255,255,0.7)';
-    ell(c, cx, cy - h * 0.02, w * 0.04, h * 0.04, 0, 'rgba(255,255,255,0.7)');
+    c.beginPath(); c.moveTo(cx - 4, cy - h * 0.30); c.quadraticCurveTo(cx - 16, cy - h * 0.46, cx - 22, cy - h * 0.52); c.stroke();
+    c.beginPath(); c.moveTo(cx + 4, cy - h * 0.30); c.quadraticCurveTo(cx + 16, cy - h * 0.46, cx + 22, cy - h * 0.52); c.stroke();
+    c.fillStyle = PALETTE.gold;
+    c.beginPath(); c.arc(cx - 22, cy - h * 0.52, 3, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(cx + 22, cy - h * 0.52, 3, 0, Math.PI * 2); c.fill();
+    c.fillStyle = col;
+    // face
+    eye(cx - 4, cy - h * 0.24, 3.5);
+    eye(cx + 4, cy - h * 0.24, 3.5);
+    c.strokeStyle = 'rgba(0,0,0,0.6)'; c.lineWidth = 1.5;
+    c.beginPath(); c.arc(cx, cy - h * 0.18, 4, 0.2, Math.PI - 0.2); c.stroke();
+    // body highlight (lantern glow)
+    c.fillStyle = 'rgba(255,230,140,0.6)';
+    ell(c, cx, cy + h * 0.02, w * 0.05, h * 0.06, 0, 'rgba(255,230,140,0.6)');
     c.fillStyle = col;
   } else if (art === 'tortoise' || art === 'wall') {
     ell(c, cx, cy, w * 0.32, h * 0.25);
@@ -423,23 +468,56 @@ export function drawArt(c, art, suit, x, y, w, h, card) {
     // eye
     eye(cx + w * 0.36, cy - h * 0.08, 3);
   } else if (art === 'treant') {
-    // trunk
-    c.fillStyle = col;
-    c.fillRect(cx - 10, cy - h * 0.05, 20, h * 0.45);
+    // roots
+    c.fillStyle = '#3a2416';
+    for (let i = -2; i <= 2; i++) {
+      c.beginPath();
+      c.moveTo(cx + i * 6, cy + h * 0.38);
+      c.quadraticCurveTo(cx + i * 14, cy + h * 0.48, cx + i * 22 - 8, cy + h * 0.52);
+      c.lineTo(cx + i * 22 + 2, cy + h * 0.52);
+      c.quadraticCurveTo(cx + i * 14 + 4, cy + h * 0.48, cx + i * 6 + 4, cy + h * 0.38);
+      c.closePath();
+      c.fill();
+    }
+    // trunk body (thick)
+    c.fillStyle = '#5a3a20';
+    c.beginPath();
+    c.moveTo(cx - 16, cy - h * 0.10);
+    c.quadraticCurveTo(cx - 22, cy + h * 0.10, cx - 18, cy + h * 0.40);
+    c.lineTo(cx + 18, cy + h * 0.40);
+    c.quadraticCurveTo(cx + 22, cy + h * 0.10, cx + 16, cy - h * 0.10);
+    c.closePath();
+    c.fill();
+    // bark texture
     c.fillStyle = 'rgba(0,0,0,0.25)';
-    c.fillRect(cx - 4, cy, 8, h * 0.35);
-    // branches
-    c.strokeStyle = col; c.lineWidth = 4;
-    c.beginPath(); c.moveTo(cx, cy - h * 0.05); c.lineTo(cx - 30, cy - h * 0.38); c.stroke();
-    c.beginPath(); c.moveTo(cx, cy - h * 0.05); c.lineTo(cx + 30, cy - h * 0.38); c.stroke();
-    c.beginPath(); c.moveTo(cx, cy + h * 0.15); c.lineTo(cx - 24, cy + h * 0.02); c.stroke();
-    // canopy
-    ell(c, cx, cy - h * 0.34, w * 0.32, h * 0.24);
-    ell(c, cx - 20, cy - h * 0.24, w * 0.20, h * 0.18);
-    ell(c, cx + 20, cy - h * 0.24, w * 0.20, h * 0.18);
-    // eyes
-    eye(cx - 7, cy - h * 0.34, 4);
-    eye(cx + 7, cy - h * 0.34, 4);
+    c.fillRect(cx - 6, cy, 4, h * 0.30);
+    c.fillRect(cx + 3, cy + h * 0.05, 3, h * 0.28);
+    // branch arms
+    c.strokeStyle = '#5a3a20'; c.lineWidth = 6;
+    c.beginPath(); c.moveTo(cx - 12, cy - h * 0.05); c.quadraticCurveTo(cx - 34, cy - h * 0.22, cx - 40, cy - h * 0.40); c.stroke();
+    c.beginPath(); c.moveTo(cx + 12, cy - h * 0.05); c.quadraticCurveTo(cx + 34, cy - h * 0.22, cx + 40, cy - h * 0.40); c.stroke();
+    c.beginPath(); c.moveTo(cx - 8, cy + h * 0.12); c.quadraticCurveTo(cx - 26, cy + h * 0.02, cx - 30, cy - h * 0.10); c.stroke();
+    c.beginPath(); c.moveTo(cx + 8, cy + h * 0.12); c.quadraticCurveTo(cx + 26, cy + h * 0.02, cx + 30, cy - h * 0.10); c.stroke();
+    // canopy foliage
+    c.fillStyle = col;
+    ell(c, cx, cy - h * 0.30, w * 0.40, h * 0.26);
+    ell(c, cx - 26, cy - h * 0.22, w * 0.24, h * 0.20);
+    ell(c, cx + 26, cy - h * 0.22, w * 0.24, h * 0.20);
+    ell(c, cx - 12, cy - h * 0.40, w * 0.20, h * 0.16);
+    ell(c, cx + 12, cy - h * 0.40, w * 0.20, h * 0.16);
+    // leaf highlights
+    c.fillStyle = 'rgba(255,255,255,0.18)';
+    ell(c, cx - 8, cy - h * 0.34, w * 0.10, h * 0.08);
+    ell(c, cx + 14, cy - h * 0.28, w * 0.09, h * 0.07);
+    // face in trunk
+    c.fillStyle = 'rgba(0,0,0,0.55)';
+    c.beginPath(); c.arc(cx - 6, cy + h * 0.02, 3.5, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(cx + 6, cy + h * 0.02, 3.5, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.85)';
+    c.beginPath(); c.arc(cx - 5, cy + h * 0.01, 1.4, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(cx + 7, cy + h * 0.01, 1.4, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = 'rgba(0,0,0,0.6)'; c.lineWidth = 2;
+    c.beginPath(); c.arc(cx, cy + h * 0.12, 6, 0.15, Math.PI - 0.15); c.stroke();
   } else if (art === 'lantern') {
     // lantern body
     roundRect(c, cx - 18, cy - 24, 36, 48, 8); c.fill();
@@ -589,7 +667,7 @@ export function drawCardFace(c, card, x, y, w, h, opts = {}) {
   const artX = x + 8;
   const artY = y + 34;
   const artW = w - 16;
-  const artH = Math.round(h * 0.33);
+  const artH = h > 250 ? Math.round(h * 0.45) : Math.round(h * 0.28);
   c.fillStyle = 'rgba(0,0,0,0.35)';
   roundRect(c, artX, artY, artW, artH, 7);
   c.fill();
@@ -600,7 +678,8 @@ export function drawCardFace(c, card, x, y, w, h, opts = {}) {
   c.restore();
 
   // name
-  const nameY = artY + artH + 7;
+  const nameGap = h > 250 ? 7 : 5;
+  const nameY = artY + artH + nameGap;
   c.fillStyle = PALETTE.text;
   c.font = `bold ${Math.round(w * 0.12)}px ${FONT}`;
   c.textAlign = 'center';
@@ -609,17 +688,34 @@ export function drawCardFace(c, card, x, y, w, h, opts = {}) {
 
   // type + keywords
   const typeLine = (card.type === 'creature' ? 'Creature' : 'Spell') + (card.keywords && card.keywords.length ? ' · ' + card.keywords.join(' · ') : '');
+  const typeGap = h > 250 ? Math.round(w * 0.13) : Math.round(w * 0.11);
   c.fillStyle = suit.color;
   c.font = `${Math.round(w * 0.09)}px ${FONT}`;
-  c.fillText(typeLine, x + w / 2, nameY + Math.round(w * 0.13), w - 12);
+  c.fillText(typeLine, x + w / 2, nameY + typeGap, w - 12);
 
   // rules
-  const rulesY = nameY + Math.round(w * 0.13) + Math.round(w * 0.09) + 6;
+  const rulesGap = h > 250 ? Math.round(w * 0.09) + 6 : Math.round(w * 0.08) + 3;
+  const rulesY = nameY + typeGap + rulesGap;
+  const ruleLineH = Math.round(w * 0.085) * 1.18;
   c.fillStyle = PALETTE.muted;
   c.font = `${Math.round(w * 0.085)}px ${FONT}`;
   c.textAlign = 'center';
   c.textBaseline = 'top';
-  wrapText(c, card.rules, x + 8, rulesY, w - 16, Math.round(w * 0.085) * 1.18, 3);
+  const maxRuleLines = Math.max(1, Math.floor((y + h - 36 - rulesY) / ruleLineH));
+  // narrower text column keeps rules clear of the ATK/HP badges at the bottom corners
+  const ruleColW = w - 40;
+  const ruleColX = x + 20;
+  wrapText(c, card.rules, ruleColX, rulesY, ruleColW, ruleLineH, Math.min(3, maxRuleLines));
+
+  // footer: suit + rarity (fills lower card body on large cards)
+  if (h > 250) {
+    const footerY = y + h - 26;
+    c.fillStyle = PALETTE.muted;
+    c.font = `italic ${Math.max(9, Math.round(w * 0.07))}px ${FONT}`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(`${SUITS[card.suit].name} · ${RARITY[card.rarity].name}`, x + w / 2, footerY);
+  }
 
   // ATK/HP badges
   if (card.type === 'creature') {
@@ -819,17 +915,20 @@ export function drawPortrait(c, side, x, y, size, hp, maxHp, name, title) {
   }
   c.restore();
 
-  // name + title
-  c.fillStyle = PALETTE.text;
-  c.font = `bold 14px ${FONT}`;
-  c.textAlign = side === 'player' ? 'left' : 'right';
-  c.textBaseline = 'top';
-  const nx = side === 'player' ? x + size + 8 : x - 8;
-  c.fillText(name || (side === 'player' ? 'You' : 'Rival'), nx, y);
-  if (title) {
-    c.fillStyle = PALETTE.muted;
-    c.font = `11px ${FONT}`;
-    c.fillText(title, nx, y + 16);
+  // name + title (only when a name is given, so callers can place labels themselves)
+  const displayName = name || '';
+  if (displayName) {
+    c.fillStyle = PALETTE.text;
+    c.font = `bold 14px ${FONT}`;
+    c.textAlign = side === 'player' ? 'left' : 'right';
+    c.textBaseline = 'top';
+    const nx = side === 'player' ? x + size + 8 : x - 8;
+    c.fillText(displayName, nx, y);
+    if (title) {
+      c.fillStyle = PALETTE.muted;
+      c.font = `11px ${FONT}`;
+      c.fillText(title, nx, y + 16);
+    }
   }
 }
 

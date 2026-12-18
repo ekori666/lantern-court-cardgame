@@ -7,7 +7,7 @@ import { RARITY } from './config.js';
 
 export const CARDS = [
 // ---- Lantern (gold) ----
-{ id:'ln_novice', name:'Lantern Novice', suit:'lantern', cost:1, type:'creature', rarity:'common', atk:1, hp:2, keywords:['Ward'], effect:{kind:'ward'}, rules:'Ward: shield on play.', art:'sprite' },
+{ id:'ln_novice', name:'Lantern Novice', suit:'lantern', cost:1, type:'creature', rarity:'common', atk:1, hp:2, keywords:['Ward'], effect:{kind:'ward'}, rules:'Ward: shield on play.', art:'moth' },
 { id:'ln_spark', name:'Spark Sprite', suit:'lantern', cost:1, type:'creature', rarity:'common', atk:1, hp:1, keywords:['Swift'], effect:{kind:'none'}, rules:'Swift: attacks immediately.', art:'sprite' },
 { id:'ln_moth', name:'Glow Moth', suit:'lantern', cost:2, type:'creature', rarity:'common', atk:1, hp:3, keywords:[], effect:{kind:'draw', n:1}, rules:'On play: draw 1 card.', art:'moth' },
 { id:'ln_guard', name:'Lantern Guard', suit:'lantern', cost:2, type:'creature', rarity:'common', atk:2, hp:2, keywords:['Guard'], effect:{kind:'none'}, rules:'Guard: must be attacked first.', art:'tortoise' },
