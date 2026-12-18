@@ -323,26 +323,25 @@ function draw() {
 }
 
 function drawTitle(ctx) {
-  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
   ctx.fillRect(0, 0, FIELD.width, FIELD.height);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = PALETTE.text;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
   ctx.font = `bold 64px ${FONT}`;
-  ctx.fillText('Lantern Court', FIELD.width / 2, 120);
+  ctx.fillText('Lantern Court', FIELD.width / 2, 90);
   ctx.font = `italic 20px ${FONT}`;
   ctx.fillStyle = PALETTE.muted;
-  ctx.fillText('36 cards · 5 rivals · 4 suits', FIELD.width / 2, 170);
+  ctx.fillText('36 cards · 5 rivals · 4 suits', FIELD.width / 2, 135);
   const pills = ['36 cards', '5 rivals', '4 suits'];
   let px = FIELD.width / 2 - 150;
   for (const p of pills) {
     ctx.fillStyle = 'rgba(242,201,76,0.2)';
-    render.roundRect(ctx, px, 200, 90, 28, 14); ctx.fill();
+    render.roundRect(ctx, px, 160, 90, 28, 14); ctx.fill();
     ctx.strokeStyle = PALETTE.gold; ctx.lineWidth = 1;
-    render.roundRect(ctx, px, 200, 90, 28, 14); ctx.stroke();
+    render.roundRect(ctx, px, 160, 90, 28, 14); ctx.stroke();
     ctx.fillStyle = PALETTE.gold;
     ctx.font = `bold 12px ${FONT}`;
-    ctx.fillText(p, px + 45, 214);
+    ctx.fillText(p, px + 45, 174);
     px += 100;
   }
   ctx.fillStyle = PALETTE.text;
@@ -350,9 +349,8 @@ function drawTitle(ctx) {
   const story = [
     'In the dusk court, lanterns remember every duel.',
     'Build your deck, challenge five rivals, claim the throne of light.',
-    'Every card is a spark; every turn a choice.',
   ];
-  let y = 260;
+  let y = 210;
   for (const s of story) { ctx.fillText(s, FIELD.width / 2, y); y += 22; }
   ctx.fillStyle = PALETTE.muted;
   ctx.font = `14px ${FONT}`;
@@ -361,13 +359,28 @@ function drawTitle(ctx) {
     'Guard must be attacked first. Swift attacks immediately. Venom kills any creature it damages.',
     'Reduce rival HP to 0 to win. Your HP 0 means defeat.',
   ];
-  y = 330;
+  y = 265;
   for (const r of rules) { ctx.fillText(r, FIELD.width / 2, y); y += 18; }
   ctx.fillStyle = PALETTE.gold;
   ctx.font = `italic 13px ${FONT}`;
-  ctx.fillText('AI plays from the same 36-card pool, no hidden bonuses — its hand is hidden, its deck is not stacked.', FIELD.width / 2, 400);
-}
+  ctx.fillText('AI plays from the same 36-card pool — no hidden bonuses.', FIELD.width / 2, 330);
 
+  // lower frame scene: sample cards fanned + rival portraits
+  const sampleCards = CARDS.slice(0, 6);
+  let sx = 120;
+  for (let i = 0; i < sampleCards.length; i++) {
+    ctx.save();
+    ctx.translate(sx + i * 40, 470);
+    ctx.rotate((i - 2.5) * 0.12);
+    render.drawCardFace(ctx, sampleCards[i], -60, -85, 120, 168, {});
+    ctx.restore();
+  }
+  // rival portraits along bottom
+  const RIVAL_HP = [26,30,34,38,44];
+  for (let i = 0; i < 5; i++) {
+    render.drawPortrait(ctx, 'rival', 200 + i * 210, 560, 40, RIVAL_HP[i], RIVAL_HP[i], rivalName(i), rivalTitle(i));
+  }
+}
 function drawRivals(ctx) {
   ctx.fillStyle = PALETTE.text;
   ctx.textAlign = 'center';
@@ -443,74 +456,117 @@ function drawHowto(ctx) {
 }
 
 function drawPlay(ctx, state) {
+  // opponent card backs top-centre (small)
   const rh = state.rival.hand;
-  const startX = FIELD.width / 2 - (rh.length * (90 + 6)) / 2;
-  for (let i = 0; i < rh.length; i++) render.drawCardBack(ctx, startX + i * (90 + 6), 24, 90, 126);
+  const backW = 72, backH = 100;
+  const bsx = FIELD.width / 2 - (rh.length * (backW + 5)) / 2;
+  for (let i = 0; i < rh.length; i++) render.drawCardBack(ctx, bsx + i * (backW + 5), 18, backW, backH);
+
+  // enemy board row (upper half of mat)
   for (let i = 0; i < state.rival.board.length; i++) {
     const c = state.rival.board[i];
     const card = cardById(c.cardId);
-    render.drawCreature(ctx, c, card, 300 + i * 160, 150, 130, 180, 'rival', i, false);
+    render.drawCreature(ctx, c, card, 250 + i * 190, 135, 150, 195, 'rival', i, false);
   }
+  // player board row (above hand)
   for (let i = 0; i < state.player.board.length; i++) {
     const c = state.player.board[i];
     const card = cardById(c.cardId);
     const sel = state.selectedAttacker === i;
-    render.drawCreature(ctx, c, card, 300 + i * 160, 500, 130, 180, 'player', i, sel);
+    render.drawCreature(ctx, c, card, 250 + i * 190, 345, 150, 195, 'player', i, sel);
   }
-  ctx.textAlign = 'right'; ctx.textBaseline = 'top';
-  ctx.font = `bold 48px ${FONT}`; ctx.fillStyle = PALETTE.text;
-  ctx.fillText(state.rival.hp, FIELD.width - 50, 50);
-  ctx.font = `12px ${FONT}`; ctx.fillStyle = PALETTE.muted;
-  ctx.fillText('Rival HP' + (state.rival.shield > 0 ? '  shield ' + state.rival.shield : '') + (state.rival.poison > 0 ? '  poison ' + state.rival.poison : ''), FIELD.width - 50, 100);
-  render.drawPortrait(ctx, 'rival', FIELD.width - 200, 40, 50, state.rival.hp, state.rival.maxHp, rivalName(state.rivalIndex), rivalTitle(state.rivalIndex));
 
-  ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
-  ctx.font = `bold 48px ${FONT}`; ctx.fillStyle = PALETTE.text;
-  ctx.fillText(state.player.hp, 50, FIELD.height - 50);
-  ctx.font = `12px ${FONT}`; ctx.fillStyle = PALETTE.muted;
-  ctx.textBaseline = 'top';
-  ctx.fillText('Your HP' + (state.player.shield > 0 ? '  shield ' + state.player.shield : '') + (state.player.poison > 0 ? '  poison ' + state.player.poison : ''), 50, FIELD.height - 100);
+  // turn chip top-left
+  ctx.fillStyle = state.turn === 'player' ? 'rgba(242,201,76,0.25)' : 'rgba(229,83,75,0.25)';
+  render.roundRect(ctx, 20, 20, 150, 34, 17); ctx.fill();
+  ctx.strokeStyle = state.turn === 'player' ? PALETTE.gold : '#e5534b'; ctx.lineWidth = 2;
+  render.roundRect(ctx, 20, 20, 150, 34, 17); ctx.stroke();
+  ctx.fillStyle = PALETTE.text; ctx.font = `bold 14px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(state.turn === 'player' ? 'YOUR TURN' : 'RIVAL TURN', 95, 37);
 
-  render.drawEnergy(ctx, FIELD.width / 2, FIELD.height - 40, state.player.energy, state.player.maxEnergy);
+  // rival HP block top-right
+  render.drawPortrait(ctx, 'rival', FIELD.width - 210, 30, 56, state.rival.hp, state.rival.maxHp, rivalName(state.rivalIndex), rivalTitle(state.rivalIndex));
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  ctx.font = `bold 44px ${FONT}`; ctx.fillStyle = PALETTE.text;
+  ctx.fillText(state.rival.hp, FIELD.width - 30, 60);
+  ctx.font = `11px ${FONT}`; ctx.fillStyle = PALETTE.muted;
+  ctx.fillText('HP', FIELD.width - 30, 95);
+  let rx = FIELD.width - 210;
+  if (state.rival.shield > 0) {
+    ctx.fillStyle = 'rgba(90,169,255,0.25)'; render.roundRect(ctx, rx, 105, 70, 24, 12); ctx.fill();
+    ctx.fillStyle = '#5aa9ff'; ctx.font = `bold 12px ${FONT}`; ctx.textAlign = 'center';
+    ctx.fillText('Shield ' + state.rival.shield, rx + 35, 117); rx += 78;
+  }
+  if (state.rival.poison > 0) {
+    ctx.fillStyle = 'rgba(111,207,111,0.25)'; render.roundRect(ctx, rx, 105, 70, 24, 12); ctx.fill();
+    ctx.fillStyle = '#6fcf6f'; ctx.font = `bold 12px ${FONT}`; ctx.textAlign = 'center';
+    ctx.fillText('Poison ' + state.rival.poison, rx + 35, 117);
+  }
 
+  // player HP block bottom-left
+  render.drawPortrait(ctx, 'player', 30, FIELD.height - 150, 56, state.player.hp, state.player.maxHp, 'You', 'Court');
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.font = `bold 44px ${FONT}`; ctx.fillStyle = PALETTE.text;
+  ctx.fillText(state.player.hp, 100, FIELD.height - 110);
+  ctx.font = `11px ${FONT}`; ctx.fillStyle = PALETTE.muted;
+  ctx.fillText('HP', 100, FIELD.height - 75);
+  let px = 100;
+  const py = FIELD.height - 60;
+  if (state.player.shield > 0) {
+    ctx.fillStyle = 'rgba(90,169,255,0.25)'; render.roundRect(ctx, px, py, 70, 24, 12); ctx.fill();
+    ctx.fillStyle = '#5aa9ff'; ctx.font = `bold 12px ${FONT}`; ctx.textAlign = 'center';
+    ctx.fillText('Shield ' + state.player.shield, px + 35, py + 12); px += 78;
+  }
+  if (state.player.poison > 0) {
+    ctx.fillStyle = 'rgba(111,207,111,0.25)'; render.roundRect(ctx, px, py, 70, 24, 12); ctx.fill();
+    ctx.fillStyle = '#6fcf6f'; ctx.font = `bold 12px ${FONT}`; ctx.textAlign = 'center';
+    ctx.fillText('Poison ' + state.player.poison, px + 35, py + 12);
+  }
+
+  // energy gems bottom-centre-left
+  render.drawEnergy(ctx, 360, FIELD.height - 60, state.player.energy, state.player.maxEnergy);
+
+  // turn banner animation (small, top-centre, does not cover backs fully)
   if (state.turnBanner.t > 0) {
     const a = Math.min(1, state.turnBanner.t);
     ctx.globalAlpha = a;
-    ctx.fillStyle = 'rgba(0,0,0,0.5)';
-    ctx.fillRect(FIELD.width / 2 - 180, 70, 360, 60);
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    render.roundRect(ctx, FIELD.width/2 - 150, 60, 300, 44, 12); ctx.fill();
     ctx.fillStyle = PALETTE.gold;
-    ctx.font = `bold 34px ${FONT}`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(state.turnBanner.text, FIELD.width / 2, 100);
+    ctx.font = `bold 24px ${FONT}`; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(state.turnBanner.text, FIELD.width/2, 82);
     ctx.globalAlpha = 1;
   }
 
+  // hand
   const hand = state.player.hand;
-  const hStartX = FIELD.width / 2 - (hand.length * (150 + 10)) / 2;
-  const handY = FIELD.height - 210 - 20;
+  const hStartX = FIELD.width / 2 - (hand.length * (140 + 8)) / 2;
+  const handY = FIELD.height - 200;
   for (let i = 0; i < hand.length; i++) {
     const card = cardById(hand[i]);
     const hover = state.hover === i;
     const selected = state.selectedHand === i || (state.pendingSpell && state.pendingSpell.handIndex === i);
-    const lift = selected ? -24 : (hover ? -12 : 0);
+    const lift = selected ? -20 : (hover ? -10 : 0);
     const affordable = state.player.energy >= card.cost;
-    render.drawCardFace(ctx, card, hStartX + i * (150 + 10), handY + lift, 150, 210, { hover: selected || hover });
+    render.drawCardFace(ctx, card, hStartX + i * (140 + 8), handY + lift, 140, 196, { hover: selected || hover });
     if (!affordable) {
       ctx.fillStyle = 'rgba(0,0,0,0.45)';
-      ctx.fillRect(hStartX + i * (150 + 10), handY + lift, 150, 210);
+      ctx.fillRect(hStartX + i * (140 + 8), handY + lift, 140, 196);
     }
   }
-  ctx.fillStyle = PALETTE.muted;
-  ctx.font = `12px ${FONT}`;
-  ctx.textAlign = 'left';
-  for (let i = 0; i < state.log.length; i++) ctx.fillText(state.log[i], 20, 230 + i * 16);
-  ctx.fillText(`Deck ${state.player.deck.length}  Discard ${state.player.discard.length}`, 20, FIELD.height - 30);
-  ctx.textAlign = 'right';
-  ctx.fillText(`Rival deck ${state.rival.deck.length}`, FIELD.width - 20, FIELD.height - 30);
-}
 
+  // log + deck chips
+  ctx.fillStyle = PALETTE.muted; ctx.font = `12px ${FONT}`; ctx.textAlign = 'left';
+  for (let i = 0; i < state.log.length; i++) ctx.fillText(state.log[i], 20, 230 + i * 16);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; render.roundRect(ctx, 16, FIELD.height - 40, 150, 26, 13); ctx.fill();
+  ctx.fillStyle = PALETTE.muted; ctx.font = `11px ${FONT}`; ctx.textAlign = 'left';
+  ctx.fillText(`Deck ${state.player.deck.length}  Discard ${state.player.discard.length}`, 24, FIELD.height - 24);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; render.roundRect(ctx, FIELD.width - 166, FIELD.height - 40, 150, 26, 13); ctx.fill();
+  ctx.fillStyle = PALETTE.muted; ctx.font = `11px ${FONT}`; ctx.textAlign = 'right';
+  ctx.fillText(`Rival deck ${state.rival.deck.length}`, FIELD.width - 24, FIELD.height - 24);
+}
 function drawDraft(ctx) {
-  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
   ctx.fillRect(0, 0, FIELD.width, FIELD.height);
   ctx.fillStyle = PALETTE.text;
   ctx.textAlign = 'center';
@@ -519,12 +575,11 @@ function drawDraft(ctx) {
   const bs = buttonsFor('draft', state);
   for (let i = 0; i < 3; i++) {
     const card = cardById(draftChoices[i]);
-    const x = 260 + i * 270, y = 220;
+    const x = 260 + i * 270, y = 180;
     render.drawCardFace(ctx, card, x, y, 230, 322, { hover: hoveredButton && hoveredButton.id === 'draft_' + i });
   }
   for (const b of bs) render.drawButton(ctx, b, b === hoveredButton);
 }
-
 function drawResult(ctx) {
   ctx.fillStyle = 'rgba(0,0,0,0.6)';
   ctx.fillRect(0, 0, FIELD.width, FIELD.height);
@@ -581,8 +636,8 @@ function stageCover(s) {
   st.player.hand = ['ln_sunburst', 'em_firebolt', 'td_ripple', 'th_whip', 'ln_crane'];
   st.rival.hand = ['x', 'x', 'x', 'x'];
   st.turn = 'player';
-  st.turnBanner = { text: 'YOUR TURN', t: 99 };
-  st.floats = [{ x: 640, y: 400, text: '-6', color: '#ff6b6b', life: 1, maxLife: 1, vy: 0 }];
+  st.turnBanner = { text: 'YOUR TURN', t: 0 };
+  st.floats = [{ x: 300, y: 230, text: '-6', color: '#ff6b6b', life: 1, maxLife: 1, vy: 0 }];
   return st;
 }
 function stageBoss(s) {
@@ -600,8 +655,8 @@ function stageBoss(s) {
   st.player.hand = ['th_wrath', 'em_inferno', 'td_rain', 'ln_shield', 'em_molten'];
   st.rival.hand = ['x', 'x', 'x', 'x', 'x'];
   st.turn = 'player';
-  st.turnBanner = { text: 'YOUR TURN', t: 99 };
-  st.floats = [{ x: 640, y: 380, text: '-4', color: '#ff6b6b', life: 1, maxLife: 1, vy: 0 }, { x: 120, y: 620, text: '+5', color: '#6fcf6f', life: 1, maxLife: 1, vy: 0 }];
+  st.turnBanner = { text: 'YOUR TURN', t: 0 };
+  st.floats = [{ x: 300, y: 230, text: '-4', color: '#ff6b6b', life: 1, maxLife: 1, vy: 0 }, { x: 320, y: 430, text: '+5', color: '#6fcf6f', life: 1, maxLife: 1, vy: 0 }];
   return st;
 }
 

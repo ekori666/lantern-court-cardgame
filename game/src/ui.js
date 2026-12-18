@@ -33,7 +33,7 @@ export function buttonsFor(screen, state) {
     bs.push({ id: 'title', label: 'Title', x: cx - 60, y: 580, w: 120, h: 40 });
   } else if (screen === 'draft') {
     for (let i = 0; i < 3; i++) {
-      bs.push({ id: 'draft_' + i, label: 'Pick', x: 260 + i * 270, y: 300, w: 230, h: 300 });
+      bs.push({ id: 'draft_' + i, label: 'Pick', x: 260 + i * 270, y: 560, w: 230, h: 44 });
     }
   } else if (screen === 'howto') {
     bs.push({ id: 'back', label: 'Back', x: 40, y: 40, w: 100, h: 40 });
