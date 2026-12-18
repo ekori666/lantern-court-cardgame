@@ -1,7 +1,8 @@
 import { CARDS, cardById } from './cards.js';
+import { relicById, hasRelicEffect } from './relics.js';
 import { createRandom } from './random.js';
 import {
-  BASE_HP, MAX_BOARD, MAX_ENERGY, MAX_HAND, RIVAL_HP, START_ENERGY, START_HAND,
+  BASE_HP, MAX_BOARD, MAX_ENERGY, MAX_HAND, RIVAL_HP, START_ENERGY, START_HAND, SUITS,
 } from './config.js';
 
 export function shuffle(arr, rng) {
@@ -123,11 +124,13 @@ export function tickPoison(state, side) {
   checkGameOver(state);
 }
 
-export function createDuelState(seed, rivalIndex, playerDeckIds) {
+export function createDuelState(seed, rivalIndex, playerDeckIds, relics) {
   const rng = createRandom(seed);
+  const ownedRelics = Array.isArray(relics) ? [...relics] : [];
   const state = {
     seed, rng,
     rivalIndex,
+    relics: ownedRelics,
     player: makePlayer(playerDeckIds || starterDeck(), rng),
     rival: makePlayer(buildRivalDeck(rivalIndex, rng), rng),
     turn: 'player',
@@ -144,13 +147,28 @@ export function createDuelState(seed, rivalIndex, playerDeckIds) {
     turnBanner: { text: '', t: 0 },
     shake: { player: 0, rival: 0 },
     aiPending: false,
-    // timers
+    playerHeroPowerUsed: false,
+    playerSuitsThisTurn: [],
+    synergyTriggered: [],
+    synergyBanner: { text: '', t: 0 },
+    rivalIntent: 'Intent: hold',
+    firstCardDiscountUsed: false,
     t: 0,
   };
+  // apply relics to player
+  const p = state.player;
+  if (ownedRelics.includes('relic_shield')) p.shield += 4;
+  if (ownedRelics.includes('relic_heal')) { p.hp = Math.min(p.maxHp, p.hp + 4); }
+  if (ownedRelics.includes('relic_draw')) { /* drawn after start hand */ }
+  if (ownedRelics.includes('relic_guard')) {
+    if (p.board.length < 4) p.board.push(makeCreature(cardById('th_wall')));
+  }
+  // draw extra handled below after start hand loop
   for (let i = 0; i < START_HAND; i++) {
     drawCard(state, 'player');
     drawCard(state, 'rival');
   }
+  if (ownedRelics.includes('relic_draw')) drawCard(state, 'player', 1);
   beginPlayerTurn(state);
   return state;
 }
@@ -158,11 +176,34 @@ export function createDuelState(seed, rivalIndex, playerDeckIds) {
 export function beginPlayerTurn(state) {
   state.turn = 'player';
   state.playerTurns++;
-  state.player.maxEnergy = Math.min(MAX_ENERGY, START_ENERGY + (state.playerTurns - 1));
+  const energyBonus = (state.relics || []).includes('relic_energy') ? 1 : 0;
+  state.player.maxEnergy = Math.min(MAX_ENERGY, START_ENERGY + (state.playerTurns - 1) + energyBonus);
   state.player.energy = state.player.maxEnergy;
+  state.playerHeroPowerUsed = false;
+  state.firstCardDiscountUsed = false;
+  state.playerSuitsThisTurn = [];
+  state.synergyTriggered = [];
+  state.synergyBanner = { text: '', t: 0 };
   tickPoison(state, 'player');
   for (const c of state.player.board) { c.canAttack = true; c.attacked = false; }
   if (state.playerTurns > 1) drawCard(state, 'player', 1);
+  // compute rival intent for next turn (honest heuristic)
+  const r = state.rival;
+  let intent = 'Intent: hold';
+  const playable = r.hand.map(id => cardById(id)).filter(c => c && c.cost <= r.energy + 0); // energy not set yet for rival turn; use current+1?
+  // rival energy next turn approx maxEnergy cap
+  const nextEnergy = Math.min(MAX_ENERGY, START_ENERGY + (state.aiTurns));
+  const canPlay = r.hand.map(id => cardById(id)).filter(c => c && c.cost <= nextEnergy);
+  const hasDamageSpell = canPlay.some(c => c.type === 'spell' && (c.effect?.kind === 'damage' || c.effect?.kind === 'damageAll'));
+  const hasCreature = canPlay.some(c => c.type === 'creature');
+  const hasGuard = r.board.some(c => c.keywords && c.keywords.includes('Guard'));
+  const canLethal = r.board.some(c => c.canAttack && c.atk >= state.player.hp + (state.player.shield || 0));
+  if (canLethal) intent = 'Intent: strike (lethal)';
+  else if (hasDamageSpell) intent = 'Intent: strike';
+  else if (hasCreature) intent = 'Intent: summon';
+  else if (hasGuard) intent = 'Intent: ward';
+  else if (r.board.some(c => c.canAttack)) intent = 'Intent: strike';
+  state.rivalIntent = intent;
   state.turnBanner = { text: 'YOUR TURN', t: 1.4 };
   checkGameOver(state);
 }
@@ -184,6 +225,7 @@ export function addLog(state, msg) {
 }
 
 export function damageHero(state, side, amount) {
+  if (side === 'rival' && (state.relics || []).includes('relic_dmg') && state.turn === 'player') amount += 1;
   const p = side === 'player' ? state.player : state.rival;
   let rem = amount;
   if (p.shield > 0) {
@@ -199,6 +241,7 @@ export function damageHero(state, side, amount) {
 }
 
 export function damageCreature(state, ownerSide, index, amount, venom = false) {
+  if (ownerSide === 'rival' && (state.relics || []).includes('relic_dmg') && state.turn === 'player') amount += 1;
   const p = ownerSide === 'player' ? state.player : state.rival;
   const c = p.board[index];
   if (!c) return;
@@ -225,9 +268,11 @@ export function playCreature(state, side, handIndex) {
   const cardId = p.hand[handIndex];
   const card = cardById(cardId);
   if (!card || card.type !== 'creature') return false;
-  if (p.energy < card.cost) return false;
+  let cost = card.cost;
+  if (side === 'player' && (state.relics || []).includes('relic_cost') && !state.firstCardDiscountUsed) { cost = Math.max(0, cost - 1); state.firstCardDiscountUsed = true; }
+  if (p.energy < cost) return false;
   if (p.board.length >= MAX_BOARD) return false;
-  p.energy -= card.cost;
+  p.energy -= cost;
   p.hand.splice(handIndex, 1);
   const creature = makeCreature(card);
   p.board.push(creature);
@@ -241,9 +286,26 @@ export function playCreature(state, side, handIndex) {
   }
   if (eff.kind === 'shield' && eff.target === 'self') p.shield += eff.amount || 0;
   if (eff.kind === 'ward') p.shield += eff.amount || 2;
-  if (eff.kind === 'poison' && eff.target === 'enemyHero') opp.poison += eff.amount || 1;
+  const poisonAmp = (side === 'player' && (state.relics || []).includes('relic_poison')) ? 1 : 0;
+  if (eff.kind === 'poison' && eff.target === 'enemyHero') opp.poison += (eff.amount || 1) + poisonAmp;
   if (card.keywords.includes('Swift')) creature.canAttack = true;
+  if (card.keywords.includes('Echo')) drawCard(state, side, 1);
   addLog(state, `${side === 'player' ? 'You' : 'Rival'} played ${card.name}`);
+  // suit synergy (player only)
+  if (side === 'player') {
+    state.playerSuitsThisTurn.push(card.suit);
+    const count = state.playerSuitsThisTurn.filter(s => s === card.suit).length;
+    if (count >= 2 && !(state.synergyTriggered || []).includes(card.suit)) {
+      state.synergyTriggered = state.synergyTriggered || [];
+      state.synergyTriggered.push(card.suit);
+      const suitName = SUITS[card.suit].name;
+      state.synergyBanner = { text: `${suitName} Synergy!`, t: 2.5 };
+      if (card.suit === 'lantern') drawCard(state, 'player', 1);
+      if (card.suit === 'ember') damageHero(state, 'rival', 1);
+      if (card.suit === 'tide') state.player.shield += 2;
+      if (card.suit === 'thorn') state.rival.poison += 1 + poisonAmp;
+    }
+  }
   checkGameOver(state);
   return true;
 }
@@ -254,8 +316,10 @@ export function castSpell(state, side, handIndex, target) {
   const cardId = p.hand[handIndex];
   const card = cardById(cardId);
   if (!card || card.type !== 'spell') return false;
-  if (p.energy < card.cost) return false;
-  p.energy -= card.cost;
+  let cost = card.cost;
+  if (side === 'player' && (state.relics || []).includes('relic_cost') && !state.firstCardDiscountUsed) { cost = Math.max(0, cost - 1); state.firstCardDiscountUsed = true; }
+  if (p.energy < cost) return false;
+  p.energy -= cost;
   p.hand.splice(handIndex, 1);
   p.discard.push(cardId);
   const eff = card.effect || { kind: 'none' };
@@ -301,21 +365,25 @@ export function castSpell(state, side, handIndex, target) {
       break;
     }
     case 'poison': {
+      const amp = (side === 'player' && (state.relics || []).includes('relic_poison')) ? 1 : 0;
+      const amt = (eff.amount || 0) + amp;
       if (target && target.type === 'creature') {
         const c = (target.side === 'player' ? state.player : state.rival).board[target.index];
-        if (c) c.poison += eff.amount || 0;
+        if (c) c.poison += amt;
       } else if (target && target.type === 'hero') {
         const tp = target.side === 'player' ? state.player : state.rival;
-        tp.poison += eff.amount || 0;
+        tp.poison += amt;
       } else {
-        opp.poison += eff.amount || 0;
+        opp.poison += amt;
       }
       break;
     }
     case 'poisonAll': {
+      const amp = (side === 'player' && (state.relics || []).includes('relic_poison')) ? 1 : 0;
+      const amt = (eff.amount || 0) + amp;
       const tside = side === 'player' ? 'rival' : 'player';
       const tp = tside === 'player' ? state.player : state.rival;
-      for (const c of tp.board) c.poison += eff.amount || 0;
+      for (const c of tp.board) c.poison += amt;
       break;
     }
     case 'damageAll': {
@@ -324,6 +392,21 @@ export function castSpell(state, side, handIndex, target) {
       const tp = tside === 'player' ? state.player : state.rival;
       for (let i = tp.board.length - 1; i >= 0; i--) damageCreature(state, tside, i, eff.damage || 0, false);
       break;
+    }
+  }
+  if (side === 'player') {
+    state.playerSuitsThisTurn = state.playerSuitsThisTurn || [];
+    state.playerSuitsThisTurn.push(card.suit);
+    const count = state.playerSuitsThisTurn.filter(s => s === card.suit).length;
+    state.synergyTriggered = state.synergyTriggered || [];
+    if (count >= 2 && !state.synergyTriggered.includes(card.suit)) {
+      state.synergyTriggered.push(card.suit);
+      state.synergyBanner = { text: `${SUITS[card.suit].name} Synergy!`, t: 2.5 };
+      if (card.suit === 'lantern') drawCard(state, 'player', 1);
+      if (card.suit === 'ember') damageHero(state, 'rival', 1);
+      if (card.suit === 'tide') state.player.shield += 2;
+      const poisonAmp = (state.relics || []).includes('relic_poison') ? 1 : 0;
+      if (card.suit === 'thorn') state.rival.poison += 1 + poisonAmp;
     }
   }
   addLog(state, `${side === 'player' ? 'You' : 'Rival'} cast ${card.name}`);
@@ -346,12 +429,54 @@ export function attackCreature(state, side, attackerIndex, targetType, targetInd
   attacker.attacked = true;
   attacker.canAttack = false;
   const venom = attacker.keywords.includes('Venom');
+  const lifesteal = attacker.keywords.includes('Lifesteal') || (side === 'player' && (state.relics || []).includes('relic_life'));
+  const targetSide = side === 'player' ? 'rival' : 'player';
+  const dmg = attacker.atk;
   if (targetType === 'hero') {
-    damageHero(state, side === 'player' ? 'rival' : 'player', attacker.atk);
+    damageHero(state, targetSide, dmg);
   } else {
-    damageCreature(state, side === 'player' ? 'rival' : 'player', targetIndex, attacker.atk, venom);
+    damageCreature(state, targetSide, targetIndex, dmg, venom);
+  }
+  // lifesteal heal
+  if (lifesteal) {
+    const atkP = side === 'player' ? state.player : state.rival;
+    atkP.hp = Math.min(atkP.maxHp, atkP.hp + dmg);
+    state.floats.push({ x: side === 'player' ? 120 : 1160, y: side === 'player' ? 640 : 120, text: `+${dmg}`, color: '#6fcf6f', life: 1, maxLife: 1, vy: -50 });
+  }
+  // splash
+  const splash = attacker.keywords.includes('Splash') || (side === 'player' && (state.relics || []).includes('relic_splash'));
+  if (splash && targetType === 'creature') {
+    const defP = side === 'player' ? state.rival : state.player;
+    for (let i = defP.board.length - 1; i >= 0; i--) {
+      if (i === targetIndex) continue;
+      damageCreature(state, targetSide, i, 1, false);
+    }
+  } else if (splash && targetType === 'hero') {
+    const defP = side === 'player' ? state.rival : state.player;
+    for (let i = defP.board.length - 1; i >= 0; i--) {
+      damageCreature(state, targetSide, i, 1, false);
+    }
   }
   addLog(state, `${side === 'player' ? 'You' : 'Rival'} attacked ${targetType === 'hero' ? 'hero' : 'creature'}`);
+  checkGameOver(state);
+  return true;
+}
+
+export function heroPower(state, target) {
+  if (state.turn !== 'player' || state.gameOver || state.playerHeroPowerUsed) return false;
+  if (state.player.energy < 2) return false;
+  state.player.energy -= 2;
+  state.playerHeroPowerUsed = true;
+  if (target && (target.type === 'creature' || target.type === 'hero')) {
+    const side = target.side === 'player' ? 'player' : 'rival';
+    if (target.type === 'hero') damageHero(state, side === 'player' ? 'rival' : 'player', 1);
+    else damageCreature(state, side, target.index, 1, false);
+  } else {
+    // heal self
+    state.player.hp = Math.min(state.player.maxHp, state.player.hp + 2);
+    state.floats.push({ x: 120, y: 640, text: '+2', color: '#6fcf6f', life: 1, maxLife: 1, vy: -50 });
+  }
+  addLog(state, 'You used Flare');
   checkGameOver(state);
   return true;
 }
@@ -393,6 +518,7 @@ export function updateFloats(state, dt) {
   }
   state.floats = state.floats.filter(f => f.life > 0);
   if (state.turnBanner.t > 0) state.turnBanner.t -= dt;
+  if (state.synergyBanner && state.synergyBanner.t > 0) state.synergyBanner.t -= dt;
   state.shake.player = Math.max(0, state.shake.player - dt);
   state.shake.rival = Math.max(0, state.shake.rival - dt);
   state.t += dt;

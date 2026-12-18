@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
@@ -42,6 +42,7 @@ try {
   process.exit(1);
 }
 writeFileSync(join(outDir, 'dossier.json'), dossierBytes);
+try { chmodSync(join(outDir, 'dossier.json'), 0o644); } catch {}
 
 const gameFiles = walk(gameSrc);
 const shotNames = existsSync(shotsSrc)
@@ -50,7 +51,7 @@ const shotNames = existsSync(shotsSrc)
 
 const summary = {
   title: 'Lantern Court',
-  cards: 36,
+  cards: 48,
   rivals: 5,
   suits: 4,
   gameFiles: gameFiles.length,

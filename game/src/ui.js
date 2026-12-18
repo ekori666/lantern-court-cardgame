@@ -4,7 +4,7 @@ export function buttonsFor(screen, state) {
   const bs = [];
   if (screen === 'title') {
     const cx = FIELD.width / 2;
-    const y0 = 430;
+    const y0 = 490;
     const bw = 220, gap = 20;
     const total = 4 * bw + 3 * gap;
     const startX = cx - total / 2;
@@ -25,6 +25,8 @@ export function buttonsFor(screen, state) {
     }
     bs.push({ id: 'filter_all', label: 'all', x: 640, y: 50, w: 80, h: 36 });
   } else if (screen === 'play') {
+    const heroDisabled = !(state && state.turn === 'player' && !state.gameOver && !state.playerHeroPowerUsed && state.player.energy >= 2);
+    bs.push({ id: 'hero', label: state && state.playerHeroPowerUsed ? 'Flare (used)' : 'Flare (2E)', x: FIELD.width - 195, y: FIELD.height - 178, w: 175, h: 44, disabled: heroDisabled });
     bs.push({ id: 'endturn', label: 'END TURN', x: FIELD.width - 195, y: FIELD.height - 118, w: 175, h: 56 });
     bs.push({ id: 'help', label: '?', x: 20, y: 64, w: 40, h: 32 });
     bs.push({ id: 'mute', label: 'Mute', x: 70, y: 64, w: 70, h: 32 });
@@ -33,6 +35,10 @@ export function buttonsFor(screen, state) {
     bs.push({ id: 'retry', label: 'Retry', x: cx - 130, y: 520, w: 120, h: 44 });
     bs.push({ id: 'next', label: 'Next Rival', x: cx + 10, y: 520, w: 120, h: 44 });
     bs.push({ id: 'title', label: 'Title', x: cx - 60, y: 580, w: 120, h: 40 });
+  } else if (screen === 'relicdraft') {
+    for (let i = 0; i < 3; i++) {
+      bs.push({ id: 'relicdraft_' + i, label: 'Choose', x: 260 + i * 270, y: 590, w: 220, h: 40 });
+    }
   } else if (screen === 'draft') {
     for (let i = 0; i < 3; i++) {
       bs.push({ id: 'draft_' + i, label: 'Pick', x: 260 + i * 270, y: 590, w: 220, h: 40 });
@@ -45,6 +51,7 @@ export function buttonsFor(screen, state) {
 
 export function hitButton(bs, x, y) {
   for (const b of bs) {
+    if (b.disabled) continue;
     if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return b;
   }
   return null;

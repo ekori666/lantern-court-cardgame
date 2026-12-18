@@ -49,13 +49,32 @@ export const CARDS = [
 { id:'th_bloom', name:'Toxic Bloom', suit:'thorn', cost:4, type:'spell', rarity:'rare', effect:{kind:'poisonAll', amount:2, target:'enemyCreatures'}, rules:'Poison all 2.', art:'bloom' },
 { id:'th_treant', name:'Elder Treant', suit:'thorn', cost:5, type:'creature', rarity:'epic', atk:4, hp:5, keywords:['Ward'], effect:{kind:'ward', amount:4}, rules:'Ward gain 4 shield.', art:'treant' },
 { id:'th_wrath', name:'Nature\'s Wrath', suit:'thorn', cost:6, type:'spell', rarity:'epic', effect:{kind:'damageAll', damage:4, target:'enemy'}, rules:'Deal 4 to all enemies.', art:'bloom' },
+
+// ---- v3 additions (12 cards) ----
+// Lantern
+{ id:'ln_warden', name:'Lantern Warden', suit:'lantern', cost:2, type:'creature', rarity:'common', atk:2, hp:3, keywords:['Guard','Lifesteal'], effect:{kind:'none'}, rules:'Guard. Lifesteal heals.', art:'tortoise' },
+{ id:'ln_echo', name:'Echo Spark', suit:'lantern', cost:2, type:'creature', rarity:'rare', atk:1, hp:2, keywords:['Echo'], effect:{kind:'draw', n:1}, rules:'Echo draws 1.', art:'sprite' },
+{ id:'ln_splash', name:'Splash Light', suit:'lantern', cost:3, type:'creature', rarity:'rare', atk:2, hp:2, keywords:['Splash'], effect:{kind:'none'}, rules:'Splash hits all.', art:'crane' },
+// Ember
+{ id:'em_berserker', name:'Ember Berserker', suit:'ember', cost:3, type:'creature', rarity:'rare', atk:3, hp:2, keywords:['Lifesteal'], effect:{kind:'none'}, rules:'Lifesteal heals.', art:'hound' },
+{ id:'em_splash', name:'Splash Flame', suit:'ember', cost:2, type:'creature', rarity:'common', atk:1, hp:2, keywords:['Splash'], effect:{kind:'none'}, rules:'Splash hits all.', art:'imp' },
+{ id:'em_echo', name:'Echo Bolt', suit:'ember', cost:4, type:'spell', rarity:'epic', effect:{kind:'damage', amount:4, target:'any'}, rules:'Deal 4; echo.', art:'burst' },
+// Tide
+{ id:'td_mender', name:'Tide Mender', suit:'tide', cost:2, type:'creature', rarity:'rare', atk:1, hp:3, keywords:['Lifesteal'], effect:{kind:'heal', amount:2, target:'self'}, rules:'Heal 2 on play.', art:'koi' },
+{ id:'td_splash', name:'Splash Wave', suit:'tide', cost:3, type:'creature', rarity:'rare', atk:2, hp:3, keywords:['Splash'], effect:{kind:'none'}, rules:'Splash hits all.', art:'eel' },
+{ id:'td_echo', name:'Echo Ripple', suit:'tide', cost:3, type:'spell', rarity:'rare', effect:{kind:'draw', n:3, target:'self'}, rules:'Draw 3; echo.', art:'wave' },
+// Thorn
+{ id:'th_leech', name:'Thorn Leech', suit:'thorn', cost:2, type:'creature', rarity:'common', atk:2, hp:2, keywords:['Lifesteal'], effect:{kind:'poison', amount:1, target:'enemyHero'}, rules:'Poison rival 1.', art:'viper' },
+{ id:'th_splash', name:'Splash Thorn', suit:'thorn', cost:3, type:'creature', rarity:'rare', atk:2, hp:3, keywords:['Splash'], effect:{kind:'none'}, rules:'Splash hits all.', art:'stag' },
+{ id:'th_echo', name:'Echo Bloom', suit:'thorn', cost:4, type:'spell', rarity:'epic', effect:{kind:'poisonAll', amount:3, target:'enemyCreatures'}, rules:'Poison all 3.', art:'bloom' },
 ];
+
 
 export function cardById(id) { return CARDS.find(c => c.id === id); }
 export function cardsBySuit(suit) { return CARDS.filter(c => c.id.split('_')[0] === suit || c.suit === suit); }
 
 // assert counts
-if (CARDS.length !== 36) throw new Error('CARDS must be 36, got ' + CARDS.length);
+if (CARDS.length !== 48) throw new Error('CARDS must be 48, got ' + CARDS.length);
 const suits = new Set(CARDS.map(c=>c.suit));
 if (suits.size !== 4) throw new Error('suits must be 4');
-console.log('Lantern Court: 36 cards, 4 suits loaded');
+console.log('Lantern Court: 48 cards, 4 suits loaded');

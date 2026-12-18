@@ -667,7 +667,7 @@ export function drawCardFace(c, card, x, y, w, h, opts = {}) {
   const artX = x + 8;
   const artY = y + 34;
   const artW = w - 16;
-  const artH = h > 250 ? Math.round(h * 0.40) : Math.round(h * 0.24);
+  const artH = Math.round(h * 0.42);
   c.fillStyle = 'rgba(0,0,0,0.35)';
   roundRect(c, artX, artY, artW, artH, 7);
   c.fill();
@@ -729,6 +729,19 @@ export function drawCardFace(c, card, x, y, w, h, opts = {}) {
     c.textBaseline = 'middle';
     c.fillText(`${SUITS[card.suit].name} · ${RARITY[card.rarity].name}`, x + w / 2, footerY);
   }
+
+  // foil shine diagonal
+  c.save();
+  roundRect(c, x, y, w, h, 10);
+  c.clip();
+  const shine = c.createLinearGradient(x - w, y, x + w, y + h);
+  shine.addColorStop(0, 'rgba(255,255,255,0)');
+  shine.addColorStop(0.45, 'rgba(255,255,255,0.08)');
+  shine.addColorStop(0.55, 'rgba(255,255,255,0.18)');
+  shine.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = shine;
+  c.fillRect(x, y, w, h);
+  c.restore();
 
   // ATK/HP badges
   if (card.type === 'creature') {
@@ -945,12 +958,13 @@ export function drawPortrait(c, side, x, y, size, hp, maxHp, name, title) {
 export function drawButton(c, b, hovered) {
   c.save();
   roundRect(c, b.x, b.y, b.w, b.h, 10);
-  c.fillStyle = hovered ? 'rgba(242,201,76,0.95)' : 'rgba(30,22,48,0.92)';
+  if (b.disabled) { c.fillStyle = 'rgba(30,22,48,0.55)'; }
+  else { c.fillStyle = hovered ? 'rgba(242,201,76,0.95)' : 'rgba(30,22,48,0.92)'; }
   c.fill();
   c.lineWidth = 2;
-  c.strokeStyle = PALETTE.gold;
+  c.strokeStyle = b.disabled ? 'rgba(242,201,76,0.35)' : PALETTE.gold;
   c.stroke();
-  c.fillStyle = hovered ? '#1b1428' : PALETTE.text;
+  c.fillStyle = b.disabled ? 'rgba(245,239,230,0.45)' : (hovered ? '#1b1428' : PALETTE.text);
   c.font = `bold ${b.fontSize || 16}px ${FONT}`;
   c.textAlign = 'center';
   c.textBaseline = 'middle';

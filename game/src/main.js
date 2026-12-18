@@ -3,6 +3,8 @@ import { createRandom } from './random.js';
 import { createDuelState, starterDeck, updateFloats, endPlayerTurn, makeCreature as makeCreatureImport, playCreature, castSpell, attackCreature } from './state.js';
 import { runAI } from './ai.js';
 import { cardById, CARDS } from './cards.js';
+import { RELICS, relicById } from './relics.js';
+import { heroPower } from './state.js';
 import * as render from './render.js';
 import { buttonsFor, hitButton } from './ui.js';
 import * as audio from './audio.js';
@@ -23,6 +25,8 @@ let state = null;
 let progress = loadProgress();
 let collectionFilter = 'all';
 let draftChoices = [];
+let relicDraftChoices = [];
+let relicDraftMode = false;
 let resultShown = false;
 let hoveredButton = null;
 let mouseX = 0, mouseY = 0;
@@ -30,8 +34,8 @@ let aiRunning = false;
 let helpOpen = false;
 
 function loadProgress() {
-  try { return JSON.parse(localStorage.getItem('lantern-court.progress.v1')) || { defeated: [], deck: null, wins: 0 }; }
-  catch { return { defeated: [], deck: null, wins: 0 }; }
+  try { return JSON.parse(localStorage.getItem('lantern-court.progress.v1')) || { defeated: [], deck: null, wins: 0, relics: [] }; }
+  catch { return { defeated: [], deck: null, wins: 0, relics: [] }; }
 }
 function saveProgress() { try { localStorage.setItem('lantern-court.progress.v1', JSON.stringify(progress)); } catch {} }
 
@@ -62,7 +66,8 @@ function rivalName(i) {
 
 function launchDuel(rivalIndex) {
   const deck = progress.deck || starterDeck();
-  state = createDuelState(seed + rivalIndex * 997 + (Date.now() % 1000), rivalIndex, deck);
+  state = createDuelState(seed + rivalIndex * 997 + (Date.now() % 1000), rivalIndex, deck, progress.relics || []);
+  state.heroPowerMode = false;
   screen = 'play';
   resultShown = false;
   aiRunning = false;
@@ -72,6 +77,10 @@ function launchDuel(rivalIndex) {
 function pick3() {
   const shuffled = [...CARDS].sort(() => Math.random() - 0.5);
   return shuffled.slice(0, 3).map(c => c.id);
+}
+function pickRelics() {
+  const shuffled = [...RELICS].sort(() => Math.random() - 0.5);
+  return shuffled.slice(0, 3).map(r => r.id);
 }
 
 function handleButton(id) {
@@ -90,6 +99,10 @@ function handleButton(id) {
     screen = 'title';
   } else if (id.startsWith('filter_')) {
     collectionFilter = id.replace('filter_', '');
+  } else if (id === 'hero') {
+    if (state && screen === 'play' && state.turn === 'player' && !state.gameOver && !aiRunning) {
+      state.heroPowerMode = !state.heroPowerMode;
+    }
   } else if (id === 'endturn') {
     if (state && !state.gameOver && state.turn === 'player' && !aiRunning) {
       endPlayerTurn(state);
@@ -107,6 +120,17 @@ function handleButton(id) {
     launchDuel(next);
   } else if (id === 'title') {
     screen = 'title';
+  } else if (id.startsWith('relicdraft_')) {
+    const idx = Number(id.split('_')[1]);
+    const relicId = relicDraftChoices[idx];
+    if (relicId) {
+      if (!progress.relics) progress.relics = [];
+      progress.relics.push(relicId);
+      saveProgress();
+      // then card draft
+      draftChoices = pick3();
+      screen = 'draft';
+    }
   } else if (id.startsWith('draft_')) {
     const idx = Number(id.split('_')[1]);
     const cardId = draftChoices[idx];
@@ -154,6 +178,24 @@ canvas.addEventListener('contextmenu', (e) => {
 });
 
 function handlePlayClick(x, y) {
+  if (state.heroPowerMode) {
+    // select target
+    let target = null;
+    if (x >= FIELD.width - 260 && y >= 40 && y <= 200) {
+      target = { type: 'hero', side: 'rival', index: -1 };
+    } else {
+      for (let i = 0; i < state.rival.board.length; i++) {
+        const cx = 300 + i * 190, cy = 150, w = 150, h = 195;
+        if (x >= cx && x <= cx + w && y >= cy && y <= cy + h) { target = { type: 'creature', side: 'rival', index: i }; break; }
+      }
+    }
+    if (x >= 90 && y >= FIELD.height - 180 && x <= 200 && y <= FIELD.height - 100) {
+      target = null; // heal self
+    }
+    heroPower(state, target);
+    state.heroPowerMode = false;
+    return;
+  }
   const hand = state.player.hand;
   const CARD_W = 150, CARD_H = 210;
   const startX = FIELD.width / 2 - (hand.length * (CARD_W + 10)) / 2;
@@ -281,8 +323,8 @@ function frame(now) {
     if (state.gameOver && !resultShown) {
       resultShown = true;
       if (state.winner === 'player') {
-        draftChoices = pick3();
-        screen = 'draft';
+        relicDraftChoices = pickRelics();
+        screen = 'relicdraft';
         audio.playWin();
       } else {
         screen = 'result';
@@ -314,6 +356,7 @@ function draw() {
   else if (screen === 'collection') drawCollection(ctx);
   else if (screen === 'howto') drawHowto(ctx);
   else if (screen === 'play' && state) drawPlay(ctx, state);
+  else if (screen === 'relicdraft') drawRelicDraft(ctx);
   else if (screen === 'draft') drawDraft(ctx);
   else if (screen === 'result') drawResult(ctx);
 
@@ -328,21 +371,21 @@ function drawTitle(ctx) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = PALETTE.text;
   ctx.font = `bold 64px ${FONT}`;
-  ctx.fillText('Lantern Court', FIELD.width / 2, 90);
+  ctx.fillText('Lantern Court', FIELD.width / 2, 70);
   ctx.font = `italic 20px ${FONT}`;
   ctx.fillStyle = PALETTE.muted;
-  ctx.fillText('36 cards · 5 rivals · 4 suits', FIELD.width / 2, 135);
-  const pills = ['36 cards', '5 rivals', '4 suits'];
-  let px = FIELD.width / 2 - 150;
+  ctx.fillText('48 cards · 5 rivals · 4 suits · relic draft', FIELD.width / 2, 115);
+  const pills = ['48 cards', '5 rivals', '4 suits', 'relic draft', 'hero power', 'forecast AI'];
+  let px = FIELD.width / 2 - 300;
   for (const p of pills) {
     ctx.fillStyle = 'rgba(242,201,76,0.2)';
-    render.roundRect(ctx, px, 160, 90, 28, 14); ctx.fill();
+    render.roundRect(ctx, px, 145, 95, 26, 13); ctx.fill();
     ctx.strokeStyle = PALETTE.gold; ctx.lineWidth = 1;
-    render.roundRect(ctx, px, 160, 90, 28, 14); ctx.stroke();
+    render.roundRect(ctx, px, 145, 95, 26, 13); ctx.stroke();
     ctx.fillStyle = PALETTE.gold;
-    ctx.font = `bold 12px ${FONT}`;
-    ctx.fillText(p, px + 45, 174);
-    px += 100;
+    ctx.font = `bold 11px ${FONT}`;
+    ctx.fillText(p, px + 47, 158);
+    px += 105;
   }
   ctx.fillStyle = PALETTE.text;
   ctx.font = `16px ${FONT}`;
@@ -350,52 +393,59 @@ function drawTitle(ctx) {
     'In the dusk court, lanterns remember every duel.',
     'Build your deck, challenge five rivals, claim the throne of light.',
   ];
-  let y = 210;
+  let y = 195;
   for (const s of story) { ctx.fillText(s, FIELD.width / 2, y); y += 22; }
   ctx.fillStyle = PALETTE.muted;
   ctx.font = `14px ${FONT}`;
   const rules = [
     'Energy grows each turn (3 to 8). Play creatures to your row; they attack next turn.',
     'Guard must be attacked first. Swift attacks immediately. Venom kills any creature it damages.',
+    'Ward shields. Lifesteal heals. Splash hits all. Echo draws.',
+    'Suit synergy: play 2 of same suit in one turn triggers its bonus.',
     'Reduce rival HP to 0 to win. Your HP 0 means defeat.',
   ];
-  y = 255;
+  y = 245;
   for (const r of rules) { ctx.fillText(r, FIELD.width / 2, y); y += 18; }
   ctx.fillStyle = PALETTE.gold;
   ctx.font = `italic 13px ${FONT}`;
-  ctx.fillText('AI plays from the same 36-card pool — no hidden bonuses.', FIELD.width / 2, 310);
+  ctx.fillText('AI plays from the same 48-card pool — no hidden bonuses. Relics draft after each win.', FIELD.width / 2, 338);
 
   const RIVAL_HP = [26, 30, 34, 38, 44];
-  // rival strip: own row, fully visible, nothing overlapping
-  const rivalsY = 335;
-  const stripStart = (FIELD.width - 5 * 210) / 2;
+  // rival strip: own row inside panel area
+  const panelY = 360;
+  ctx.fillStyle = 'rgba(20,14,30,0.6)';
+  render.roundRect(ctx, 60, panelY, FIELD.width - 120, 110, 16); ctx.fill();
+  ctx.strokeStyle = 'rgba(242,201,76,0.4)'; ctx.lineWidth = 2;
+  render.roundRect(ctx, 60, panelY, FIELD.width - 120, 110, 16); ctx.stroke();
+  const rivalsY = panelY + 18;
+  const stripStart = (FIELD.width - 5 * 200) / 2;
   for (let i = 0; i < 5; i++) {
-    const rx = stripStart + i * 210;
-    render.drawPortrait(ctx, 'rival', rx, rivalsY, 58, RIVAL_HP[i], RIVAL_HP[i], rivalName(i), rivalTitle(i));
+    const rx = stripStart + i * 200;
+    render.drawPortrait(ctx, 'rival', rx, rivalsY, 52, RIVAL_HP[i], RIVAL_HP[i], rivalName(i), rivalTitle(i));
     ctx.fillStyle = PALETTE.muted;
     ctx.font = `11px ${FONT}`;
     ctx.textAlign = 'center';
-    ctx.fillText(`HP ${RIVAL_HP[i]}`, rx + 29, rivalsY + 78);
+    ctx.fillText(`HP ${RIVAL_HP[i]}`, rx + 26, rivalsY + 72);
   }
 
-  // lower frame scene: sample cards fanned (below buttons)
-  const sampleCards = CARDS.slice(0, 6);
-  let sx = 120;
+  // lower frame scene: fanned hero cards filling bottom
+  const sampleCards = [CARDS[0], CARDS[9], CARDS[18], CARDS[27], CARDS[36], CARDS[45], CARDS[12]];
+  let sx = 90;
   for (let i = 0; i < sampleCards.length; i++) {
     ctx.save();
-    ctx.translate(sx + i * 40, 620);
-    ctx.rotate((i - 2.5) * 0.12);
-    render.drawCardFace(ctx, sampleCards[i], -60, -85, 120, 168, {});
+    ctx.translate(sx + i * 165, 640);
+    ctx.rotate((i - 3) * 0.09);
+    render.drawCardFace(ctx, sampleCards[i], -70, -98, 140, 196, {});
     ctx.restore();
   }
-  // lantern reflections/props in lower frame
-  for (let i = 0; i < 7; i++) {
-    const rx = 120 + i * 170;
-    const rg = ctx.createRadialGradient(rx, 690, 2, rx, 690, 50);
-    rg.addColorStop(0, 'rgba(242,201,76,0.22)');
+  // lantern reflections
+  for (let i = 0; i < 8; i++) {
+    const rx = 100 + i * 150;
+    const rg = ctx.createRadialGradient(rx, 760, 2, rx, 760, 45);
+    rg.addColorStop(0, 'rgba(242,201,76,0.20)');
     rg.addColorStop(1, 'rgba(242,201,76,0)');
     ctx.fillStyle = rg;
-    ctx.fillRect(rx - 50, 640, 100, 100);
+    ctx.fillRect(rx - 45, 715, 90, 90);
   }
 }
 function drawRivals(ctx) {
@@ -501,6 +551,26 @@ function drawPlay(ctx, state) {
   ctx.fillStyle = PALETTE.text; ctx.font = `bold 14px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(state.turn === 'player' ? 'YOUR TURN' : 'RIVAL TURN', 95, 37);
 
+  // synergy banner
+  if (state.synergyBanner && state.synergyBanner.t > 0) {
+    const a = Math.min(1, state.synergyBanner.t);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(242,201,76,0.85)';
+    render.roundRect(ctx, FIELD.width / 2 - 150, 18, 300, 34, 17); ctx.fill();
+    ctx.fillStyle = '#1b1428';
+    ctx.font = `bold 16px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(state.synergyBanner.text, FIELD.width / 2, 35);
+    ctx.globalAlpha = 1;
+  }
+  // intent chip near rival portrait
+  if (state.rivalIntent) {
+    ctx.fillStyle = 'rgba(229,83,75,0.25)';
+    render.roundRect(ctx, FIELD.width - 420, 30, 180, 26, 13); ctx.fill();
+    ctx.strokeStyle = '#e5534b'; ctx.lineWidth = 1;
+    render.roundRect(ctx, FIELD.width - 420, 30, 180, 26, 13); ctx.stroke();
+    ctx.fillStyle = PALETTE.text; ctx.font = `bold 11px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(state.rivalIntent, FIELD.width - 330, 43);
+  }
   // rival HP block top-right (HP label moved clear of lantern string)
   render.drawPortrait(ctx, 'rival', FIELD.width - 210, 30, 56, state.rival.hp, state.rival.maxHp, rivalName(state.rivalIndex), rivalTitle(state.rivalIndex));
   ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
@@ -548,6 +618,41 @@ function drawPlay(ctx, state) {
 
   // energy panel in its own zone (left margin, clear of mat and hand)
   render.drawEnergy(ctx, 8, 495, state.player.energy, state.player.maxEnergy);
+  // relic tray
+  const relics = state.relics || [];
+  let rtx = 8, rty = 470;
+  ctx.fillStyle = PALETTE.muted; ctx.font = `bold 10px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText('Relics', rtx, rty - 8);
+  for (let i = 0; i < relics.length; i++) {
+    const r = relicById(relics[i]);
+    const rx = rtx + i * 34;
+    const ry = rty;
+    ctx.fillStyle = 'rgba(242,201,76,0.25)';
+    render.roundRect(ctx, rx, ry, 28, 28, 6); ctx.fill();
+    ctx.strokeStyle = PALETTE.gold; ctx.lineWidth = 1;
+    render.roundRect(ctx, rx, ry, 28, 28, 6); ctx.stroke();
+    ctx.fillStyle = PALETTE.gold; ctx.font = `bold 9px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const short = r ? r.name.slice(0, 2).toUpperCase() : '??';
+    ctx.fillText(short, rx + 14, ry + 14);
+  }
+  // relic tooltip on hover
+  if (relics.length) {
+    const mxl = mouseX, myl = mouseY;
+    for (let i = 0; i < relics.length; i++) {
+      const rx = rtx + i * 34, ry = rty;
+      if (mxl >= rx && mxl <= rx + 28 && myl >= ry && myl <= ry + 28) {
+        const r = relicById(relics[i]);
+        if (r) {
+          ctx.fillStyle = 'rgba(0,0,0,0.85)';
+          render.roundRect(ctx, rx, ry - 40, 150, 34, 8); ctx.fill();
+          ctx.fillStyle = PALETTE.text; ctx.font = `11px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.fillText(r.name, rx + 6, ry - 28);
+          ctx.fillStyle = PALETTE.muted; ctx.font = `10px ${FONT}`;
+          ctx.fillText(r.desc, rx + 6, ry - 14);
+        }
+      }
+    }
+  }
 
   // turn banner animation (small, top-centre, does not cover backs fully)
   if (state.turnBanner.t > 0) {
@@ -578,6 +683,11 @@ function drawPlay(ctx, state) {
     }
   }
 
+  if (state.heroPowerMode) {
+    ctx.fillStyle = 'rgba(242,201,76,0.9)';
+    ctx.font = `bold 14px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('Flare: click a target (or yourself to heal)', FIELD.width / 2, 108);
+  }
   // action log chip on mat right edge
   if (state.log && state.log.length) {
     const txt = state.log[state.log.length - 1];
@@ -670,6 +780,40 @@ function drawDraft(ctx) {
     ctx.fillRect(rx - 40, 720, 80, 80);
   }
 }
+function drawRelicDraft(ctx) {
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fillRect(0, 0, FIELD.width, FIELD.height);
+  ctx.fillStyle = PALETTE.gold;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `bold 48px ${FONT}`;
+  ctx.fillText('RELIC DRAFT', FIELD.width / 2, 90);
+  ctx.fillStyle = PALETTE.text;
+  ctx.font = `20px ${FONT}`;
+  ctx.fillText('Choose 1 relic to keep', FIELD.width / 2, 140);
+  const bs = buttonsFor('relicdraft', state);
+  for (let i = 0; i < 3; i++) {
+    const rid = relicDraftChoices[i];
+    const r = relicById(rid);
+    const x = 260 + i * 270, y = 260;
+    ctx.fillStyle = 'rgba(30,22,48,0.92)';
+    render.roundRect(ctx, x, y, 220, 300, 12); ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = PALETTE.gold;
+    render.roundRect(ctx, x, y, 220, 300, 12); ctx.stroke();
+    ctx.fillStyle = PALETTE.gold; ctx.font = `bold 22px ${FONT}`; ctx.textAlign = 'center';
+    ctx.fillText(r ? r.name : rid, x + 110, y + 60);
+    ctx.fillStyle = PALETTE.muted; ctx.font = `14px ${FONT}`;
+    ctx.fillText(r ? r.desc : '', x + 110, y + 110);
+    // icon
+    ctx.fillStyle = 'rgba(242,201,76,0.3)';
+    render.roundRect(ctx, x + 90, y + 150, 40, 40, 8); ctx.fill();
+    ctx.fillStyle = PALETTE.gold; ctx.font = `bold 16px ${FONT}`;
+    ctx.fillText(r ? r.name.slice(0,2).toUpperCase() : '??', x + 110, y + 170);
+    ctx.fillStyle = PALETTE.muted; ctx.font = `12px ${FONT}`;
+    ctx.fillText(r ? r.effect.kind : '', x + 110, y + 210);
+  }
+  for (const b of bs) render.drawButton(ctx, b, b === hoveredButton);
+}
+
 function drawResult(ctx) {
   ctx.fillStyle = 'rgba(0,0,0,0.6)';
   ctx.fillRect(0, 0, FIELD.width, FIELD.height);
@@ -711,7 +855,7 @@ function drawHelpOverlay(ctx) {
 }
 
 function stageCover(s) {
-  const st = createDuelState(s, 0, starterDeck());
+  const st = createDuelState(s, 0, starterDeck(), ['relic_energy', 'relic_shield']);
   st.player.hp = 24; st.rival.hp = 18;
   st.player.shield = 3; st.rival.poison = 2;
   st.player.energy = 5; st.player.maxEnergy = 5;
@@ -720,20 +864,25 @@ function stageCover(s) {
   st.player.board.push(makeCreatureImport(cardById('ln_guard')));
   st.player.board.push(makeCreatureImport(cardById('em_hound')));
   st.player.board.push(makeCreatureImport(cardById('th_stag')));
+  st.player.board.push(makeCreatureImport(cardById('ln_warden')));
   st.rival.board.push(makeCreatureImport(cardById('td_koi')));
   st.rival.board.push(makeCreatureImport(cardById('em_drake')));
   st.rival.board.push(makeCreatureImport(cardById('th_treant')));
+  st.rival.board.push(makeCreatureImport(cardById('em_phoenix')));
   st.player.board.forEach(c => { c.canAttack = true; });
   st.player.hand = ['ln_sunburst', 'em_firebolt', 'td_ripple', 'th_whip', 'ln_crane'];
-  st.rival.hand = ['x', 'x', 'x', 'x'];
+  st.rival.hand = ['x', 'x', 'x', 'x', 'x'];
   st.turn = 'player';
   st.turnBanner = { text: 'YOUR TURN', t: 0 };
+  st.synergyBanner = { text: 'Ember Synergy!', t: 2.5 };
+  st.rivalIntent = 'Intent: summon';
+  st.heroPowerMode = false;
   st.log = ['Blaze Drake hits Koi Guardian -6'];
   st.floats = [{ x: 325, y: 200, text: '-6', color: '#ff6b6b', life: 1, maxLife: 1, vy: 0 }];
   return st;
 }
 function stageBoss(s) {
-  const st = createDuelState(s, 4, starterDeck());
+  const st = createDuelState(s, 4, starterDeck(), ['relic_life', 'relic_splash', 'relic_dmg']);
   st.player.hp = 11; st.rival.hp = 9;
   st.player.shield = 4; st.rival.poison = 3;
   st.player.energy = 6; st.player.maxEnergy = 7;
@@ -742,14 +891,18 @@ function stageBoss(s) {
   st.player.board.push(makeCreatureImport(cardById('ln_grand')));
   st.player.board.push(makeCreatureImport(cardById('td_levi')));
   st.player.board.push(makeCreatureImport(cardById('th_stag')));
+  st.player.board.push(makeCreatureImport(cardById('em_berserker')));
   st.rival.board.push(makeCreatureImport(cardById('em_phoenix')));
   st.rival.board.push(makeCreatureImport(cardById('th_treant')));
   st.rival.board.push(makeCreatureImport(cardById('em_drake')));
+  st.rival.board.push(makeCreatureImport(cardById('td_koi')));
   st.player.board.forEach(c => { c.canAttack = true; });
   st.player.hand = ['th_wrath', 'em_inferno', 'td_rain', 'ln_shield', 'em_molten'];
   st.rival.hand = ['x', 'x', 'x', 'x', 'x'];
   st.turn = 'player';
   st.turnBanner = { text: 'YOUR TURN', t: 0 };
+  st.rivalIntent = 'Intent: strike';
+  st.heroPowerMode = false;
   st.log = ['Grand Lantern hits Phoenix -4'];
   st.floats = [{ x: 325, y: 200, text: '-4', color: '#ff6b6b', life: 1, maxLife: 1, vy: 0 }, { x: 320, y: 430, text: '+5', color: '#6fcf6f', life: 1, maxLife: 1, vy: 0 }];
   return st;
@@ -760,7 +913,8 @@ function runShot(name) {
   else if (name === 'cover') { state = stageCover(seed); screen = 'play'; }
   else if (name === 'draft') {
     draftChoices = [CARDS[0].id, CARDS[5].id, CARDS[10].id];
-    state = createDuelState(seed, 0, starterDeck());
+    relicDraftChoices = ['relic_energy', 'relic_shield', 'relic_draw'];
+    state = createDuelState(seed, 0, starterDeck(), ['relic_energy']);
     state.victory = true;
     state.winner = 'player';
     state.rivalName = 'Pip';

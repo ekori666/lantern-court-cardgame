@@ -1,4 +1,4 @@
-# Lantern Court — 36 cards, 5 rivals
+# Lantern Court — 48 cards, 5 rivals
 
 [![make.fun](https://make.fun/badge/best-card-game-20261218-0000.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
 [![rank](https://make.fun/badge/best-card-game-20261218-0000/ekori666/lantern-court-cardgame/rank.svg)](https://make.fun/bounty/best-card-game-20261218-0000)
