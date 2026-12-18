@@ -565,11 +565,11 @@ function drawPlay(ctx, state) {
   // intent chip below rival portrait (own zone)
   if (state.rivalIntent) {
     ctx.fillStyle = 'rgba(229,83,75,0.25)';
-    render.roundRect(ctx, FIELD.width - 210, 92, 180, 24, 12); ctx.fill();
+    render.roundRect(ctx, FIELD.width - 330, 92, 150, 24, 12); ctx.fill();
     ctx.strokeStyle = '#e5534b'; ctx.lineWidth = 1;
-    render.roundRect(ctx, FIELD.width - 210, 92, 180, 24, 12); ctx.stroke();
+    render.roundRect(ctx, FIELD.width - 330, 92, 150, 24, 12); ctx.stroke();
     ctx.fillStyle = PALETTE.text; ctx.font = `bold 11px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(state.rivalIntent, FIELD.width - 120, 104);
+    ctx.fillText(state.rivalIntent, FIELD.width - 255, 104);
   }
   // rival HP block top-right (HP label moved clear of lantern string)
   render.drawPortrait(ctx, 'rival', FIELD.width - 210, 30, 56, state.rival.hp, state.rival.maxHp, rivalName(state.rivalIndex), rivalTitle(state.rivalIndex));
@@ -780,6 +780,92 @@ function drawDraft(ctx) {
     ctx.fillRect(rx - 40, 720, 80, 80);
   }
 }
+function drawRelicArt(ctx, r, cx, cy, scale = 1) {
+  if (!r) return;
+  const s = 46 * scale;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+  // glow backdrop
+  const g = ctx.createRadialGradient(0, 0, 4, 0, 0, s * 1.4);
+  g.addColorStop(0, 'rgba(242,201,76,0.35)');
+  g.addColorStop(1, 'rgba(242,201,76,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(0, 0, s * 1.4, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = PALETTE.gold;
+  ctx.strokeStyle = PALETTE.gold;
+  ctx.lineWidth = 3;
+  const id = r.id;
+  if (id === 'relic_energy') {
+    // glowing lantern core
+    ctx.fillStyle = 'rgba(242,201,76,0.9)';
+    ctx.beginPath(); ctx.arc(0, 0, s * 0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,220,0.95)';
+    ctx.beginPath(); ctx.arc(0, 0, s * 0.22, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(242,201,76,0.7)'; ctx.lineWidth = 2;
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4;
+      ctx.beginPath(); ctx.moveTo(Math.cos(a) * s * 0.55, Math.sin(a) * s * 0.55);
+      ctx.lineTo(Math.cos(a) * s * 0.95, Math.sin(a) * s * 0.95); ctx.stroke();
+    }
+  } else if (id === 'relic_shield') {
+    // iron shield
+    ctx.fillStyle = 'rgba(120,130,150,0.9)';
+    ctx.beginPath(); ctx.moveTo(0, -s * 0.9); ctx.lineTo(s * 0.7, -s * 0.3); ctx.lineTo(s * 0.6, s * 0.7); ctx.lineTo(0, s * 0.95); ctx.lineTo(-s * 0.6, s * 0.7); ctx.lineTo(-s * 0.7, -s * 0.3); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(242,201,76,0.8)'; ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(242,201,76,0.6)';
+    ctx.beginPath(); ctx.arc(0, 0, s * 0.25, 0, Math.PI * 2); ctx.fill();
+  } else if (id === 'relic_draw') {
+    // swift quill
+    ctx.fillStyle = 'rgba(242,201,76,0.9)';
+    ctx.beginPath(); ctx.moveTo(-s * 0.1, -s * 0.9); ctx.quadraticCurveTo(s * 0.6, -s * 0.2, s * 0.9, s * 0.8); ctx.lineTo(s * 0.5, s * 0.9); ctx.quadraticCurveTo(0, 0.2 * s, -s * 0.4, -s * 0.5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.fillRect(-s * 0.05, -s * 0.4, 2, s * 0.9);
+  } else if (id === 'relic_heal') {
+    ctx.fillStyle = 'rgba(120,220,160,0.9)';
+    ctx.beginPath(); ctx.arc(0, 0, s * 0.55, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.fillRect(-s * 0.12, -s * 0.45, s * 0.24, s * 0.9);
+    ctx.fillRect(-s * 0.45, -s * 0.12, s * 0.9, s * 0.24);
+  } else if (id === 'relic_dmg') {
+    ctx.fillStyle = 'rgba(230,90,70,0.9)';
+    ctx.beginPath(); ctx.arc(0, 0, s * 0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,200,120,0.9)';
+    ctx.beginPath(); ctx.moveTo(0, -s * 0.7); ctx.lineTo(s * 0.25, 0); ctx.lineTo(0, s * 0.7); ctx.lineTo(-s * 0.25, 0); ctx.closePath(); ctx.fill();
+  } else if (id === 'relic_poison') {
+    ctx.fillStyle = 'rgba(120,200,120,0.9)';
+    ctx.beginPath(); ctx.ellipse(0, s * 0.1, s * 0.35, s * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(60,120,60,0.9)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-s * 0.15, -s * 0.6); ctx.lineTo(s * 0.15, -s * 0.6); ctx.stroke();
+  } else if (id === 'relic_cost') {
+    ctx.fillStyle = 'rgba(242,201,76,0.95)';
+    ctx.beginPath(); ctx.arc(0, 0, s * 0.6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(90,60,20,0.9)';
+    ctx.font = `bold ${Math.round(s * 0.9)}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('$', 0, 2);
+  } else if (id === 'relic_life') {
+    ctx.fillStyle = 'rgba(200,80,100,0.9)';
+    ctx.beginPath(); ctx.moveTo(0, -s * 0.7); ctx.lineTo(s * 0.6, 0); ctx.lineTo(0, s * 0.7); ctx.lineTo(-s * 0.6, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.beginPath(); ctx.arc(0, 0, s * 0.18, 0, Math.PI * 2); ctx.fill();
+  } else if (id === 'relic_splash') {
+    ctx.fillStyle = 'rgba(90,169,255,0.9)';
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath(); ctx.arc(i * s * 0.35, 0, s * 0.28, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (id === 'relic_guard') {
+    ctx.fillStyle = 'rgba(150,150,170,0.9)';
+    ctx.fillRect(-s * 0.35, -s * 0.7, s * 0.7, s * 1.4);
+    ctx.fillStyle = 'rgba(242,201,76,0.8)';
+    ctx.fillRect(-s * 0.1, -s * 0.25, s * 0.2, s * 0.5);
+  } else {
+    ctx.fillStyle = PALETTE.gold;
+    ctx.beginPath(); ctx.arc(0, 0, s * 0.5, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
 function drawRelicDraft(ctx) {
   ctx.fillStyle = 'rgba(0,0,0,0.55)';
   ctx.fillRect(0, 0, FIELD.width, FIELD.height);
@@ -794,24 +880,31 @@ function drawRelicDraft(ctx) {
   for (let i = 0; i < 3; i++) {
     const rid = relicDraftChoices[i];
     const r = relicById(rid);
-    const x = 260 + i * 270, y = 230;
-    ctx.fillStyle = 'rgba(30,22,48,0.92)';
-    render.roundRect(ctx, x, y, 220, 330, 12); ctx.fill();
+    const x = 260 + i * 270, y = 230, w = 220, h = 330;
+    // gradient card background
+    const grad = ctx.createLinearGradient(x, y, x, y + h);
+    grad.addColorStop(0, 'rgba(46,30,78,0.96)');
+    grad.addColorStop(1, 'rgba(16,12,30,0.96)');
+    ctx.fillStyle = grad;
+    render.roundRect(ctx, x, y, w, h, 12); ctx.fill();
+    // rarity glow border
+    ctx.save();
+    ctx.shadowColor = 'rgba(242,201,76,0.6)';
+    ctx.shadowBlur = 14;
     ctx.lineWidth = 2; ctx.strokeStyle = PALETTE.gold;
-    render.roundRect(ctx, x, y, 220, 330, 12); ctx.stroke();
+    render.roundRect(ctx, x, y, w, h, 12); ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.restore();
     ctx.fillStyle = PALETTE.gold; ctx.font = `bold 22px ${FONT}`; ctx.textAlign = 'center';
-    ctx.fillText(r ? r.name : rid, x + 110, y + 70);
+    ctx.fillText(r ? r.name : rid, x + 110, y + 58);
     ctx.fillStyle = PALETTE.muted; ctx.font = `14px ${FONT}`;
-    ctx.fillText(r ? r.desc : '', x + 110, y + 120);
-    // icon
-    ctx.fillStyle = 'rgba(242,201,76,0.3)';
-    render.roundRect(ctx, x + 90, y + 160, 40, 40, 8); ctx.fill();
-    ctx.fillStyle = PALETTE.gold; ctx.font = `bold 16px ${FONT}`;
-    ctx.fillText(r ? r.name.slice(0,2).toUpperCase() : '??', x + 110, y + 180);
+    ctx.fillText(r ? r.desc : '', x + 110, y + 88);
+    // large relic art
+    drawRelicArt(ctx, r, x + 110, y + 195, 1.0);
     ctx.fillStyle = PALETTE.muted; ctx.font = `12px ${FONT}`;
-    ctx.fillText(r ? r.effect.kind : '', x + 110, y + 220);
+    ctx.fillText(r ? r.effect.kind : '', x + 110, y + 285);
     ctx.fillStyle = PALETTE.muted; ctx.font = `11px ${FONT}`;
-    ctx.fillText('owned relics apply next duel', x + 110, y + 280);
+    ctx.fillText('owned relics apply next duel', x + 110, y + 312);
   }
   // bottom fill: owned relics + deck strip + scene
   ctx.fillStyle = 'rgba(0,0,0,0.35)';

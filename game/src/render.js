@@ -877,7 +877,7 @@ export function drawCardFace(c, card, x, y, w, h, opts = {}) {
   // corner ornaments
   c.fillStyle = rarity.color + 'aa';
   const co = 6;
-  c.beginPath(); c.arc(x + co, y + co, 3, 0, Math.PI * 2); c.fill();
+  // top-left ornament removed to avoid artifact near cost gem
   c.beginPath(); c.arc(x + w - co, y + co, 3, 0, Math.PI * 2); c.fill();
   c.beginPath(); c.arc(x + co, y + h - co, 3, 0, Math.PI * 2); c.fill();
   c.beginPath(); c.arc(x + w - co, y + h - co, 3, 0, Math.PI * 2); c.fill();
@@ -1060,12 +1060,7 @@ export function drawCreature(c, creature, card, x, y, w, h, side, index, selecte
     c.fillStyle = 'rgba(0,0,0,0.38)';
     roundRect(c, x, y, w, h, 10); c.fill();
   }
-  if (creature.keywords.includes('Guard')) {
-    c.fillStyle = PALETTE.gold;
-    c.font = `bold 10px ${FONT}`;
-    c.textAlign = 'left'; c.textBaseline = 'top';
-    c.fillText('G', x + 5, y + 5);
-  }
+  // Guard marker removed to avoid artifact over cost gem; Guard shown in type line.
 }
 
 export function drawPortrait(c, side, x, y, size, hp, maxHp, name, title) {
