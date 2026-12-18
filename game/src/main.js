@@ -556,20 +556,20 @@ function drawPlay(ctx, state) {
     const a = Math.min(1, state.synergyBanner.t);
     ctx.globalAlpha = a;
     ctx.fillStyle = 'rgba(242,201,76,0.85)';
-    render.roundRect(ctx, FIELD.width / 2 - 150, 18, 300, 34, 17); ctx.fill();
+    render.roundRect(ctx, 20, 108, 190, 28, 14); ctx.fill();
     ctx.fillStyle = '#1b1428';
-    ctx.font = `bold 16px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(state.synergyBanner.text, FIELD.width / 2, 35);
+    ctx.font = `bold 13px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(state.synergyBanner.text, 115, 122);
     ctx.globalAlpha = 1;
   }
-  // intent chip near rival portrait
+  // intent chip below rival portrait (own zone)
   if (state.rivalIntent) {
     ctx.fillStyle = 'rgba(229,83,75,0.25)';
-    render.roundRect(ctx, FIELD.width - 420, 30, 180, 26, 13); ctx.fill();
+    render.roundRect(ctx, FIELD.width - 210, 92, 180, 24, 12); ctx.fill();
     ctx.strokeStyle = '#e5534b'; ctx.lineWidth = 1;
-    render.roundRect(ctx, FIELD.width - 420, 30, 180, 26, 13); ctx.stroke();
+    render.roundRect(ctx, FIELD.width - 210, 92, 180, 24, 12); ctx.stroke();
     ctx.fillStyle = PALETTE.text; ctx.font = `bold 11px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(state.rivalIntent, FIELD.width - 330, 43);
+    ctx.fillText(state.rivalIntent, FIELD.width - 120, 104);
   }
   // rival HP block top-right (HP label moved clear of lantern string)
   render.drawPortrait(ctx, 'rival', FIELD.width - 210, 30, 56, state.rival.hp, state.rival.maxHp, rivalName(state.rivalIndex), rivalTitle(state.rivalIndex));
@@ -618,22 +618,22 @@ function drawPlay(ctx, state) {
 
   // energy panel in its own zone (left margin, clear of mat and hand)
   render.drawEnergy(ctx, 8, 495, state.player.energy, state.player.maxEnergy);
-  // relic tray
+  // relic tray (bigger chips + label)
   const relics = state.relics || [];
-  let rtx = 8, rty = 470;
-  ctx.fillStyle = PALETTE.muted; ctx.font = `bold 10px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText('Relics', rtx, rty - 8);
+  let rtx = 8, rty = 440;
+  ctx.fillStyle = PALETTE.muted; ctx.font = `bold 12px ${FONT}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText('Relics', rtx, rty - 12);
   for (let i = 0; i < relics.length; i++) {
     const r = relicById(relics[i]);
-    const rx = rtx + i * 34;
+    const rx = rtx + i * 46;
     const ry = rty;
     ctx.fillStyle = 'rgba(242,201,76,0.25)';
-    render.roundRect(ctx, rx, ry, 28, 28, 6); ctx.fill();
-    ctx.strokeStyle = PALETTE.gold; ctx.lineWidth = 1;
-    render.roundRect(ctx, rx, ry, 28, 28, 6); ctx.stroke();
-    ctx.fillStyle = PALETTE.gold; ctx.font = `bold 9px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    render.roundRect(ctx, rx, ry, 40, 40, 8); ctx.fill();
+    ctx.strokeStyle = PALETTE.gold; ctx.lineWidth = 2;
+    render.roundRect(ctx, rx, ry, 40, 40, 8); ctx.stroke();
+    ctx.fillStyle = PALETTE.gold; ctx.font = `bold 12px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const short = r ? r.name.slice(0, 2).toUpperCase() : '??';
-    ctx.fillText(short, rx + 14, ry + 14);
+    ctx.fillText(short, rx + 20, ry + 20);
   }
   // relic tooltip on hover
   if (relics.length) {
@@ -794,22 +794,39 @@ function drawRelicDraft(ctx) {
   for (let i = 0; i < 3; i++) {
     const rid = relicDraftChoices[i];
     const r = relicById(rid);
-    const x = 260 + i * 270, y = 260;
+    const x = 260 + i * 270, y = 230;
     ctx.fillStyle = 'rgba(30,22,48,0.92)';
-    render.roundRect(ctx, x, y, 220, 300, 12); ctx.fill();
+    render.roundRect(ctx, x, y, 220, 330, 12); ctx.fill();
     ctx.lineWidth = 2; ctx.strokeStyle = PALETTE.gold;
-    render.roundRect(ctx, x, y, 220, 300, 12); ctx.stroke();
+    render.roundRect(ctx, x, y, 220, 330, 12); ctx.stroke();
     ctx.fillStyle = PALETTE.gold; ctx.font = `bold 22px ${FONT}`; ctx.textAlign = 'center';
-    ctx.fillText(r ? r.name : rid, x + 110, y + 60);
+    ctx.fillText(r ? r.name : rid, x + 110, y + 70);
     ctx.fillStyle = PALETTE.muted; ctx.font = `14px ${FONT}`;
-    ctx.fillText(r ? r.desc : '', x + 110, y + 110);
+    ctx.fillText(r ? r.desc : '', x + 110, y + 120);
     // icon
     ctx.fillStyle = 'rgba(242,201,76,0.3)';
-    render.roundRect(ctx, x + 90, y + 150, 40, 40, 8); ctx.fill();
+    render.roundRect(ctx, x + 90, y + 160, 40, 40, 8); ctx.fill();
     ctx.fillStyle = PALETTE.gold; ctx.font = `bold 16px ${FONT}`;
-    ctx.fillText(r ? r.name.slice(0,2).toUpperCase() : '??', x + 110, y + 170);
+    ctx.fillText(r ? r.name.slice(0,2).toUpperCase() : '??', x + 110, y + 180);
     ctx.fillStyle = PALETTE.muted; ctx.font = `12px ${FONT}`;
-    ctx.fillText(r ? r.effect.kind : '', x + 110, y + 210);
+    ctx.fillText(r ? r.effect.kind : '', x + 110, y + 220);
+    ctx.fillStyle = PALETTE.muted; ctx.font = `11px ${FONT}`;
+    ctx.fillText('owned relics apply next duel', x + 110, y + 280);
+  }
+  // bottom fill: owned relics + deck strip + scene
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  render.roundRect(ctx, FIELD.width/2 - 260, 620, 520, 40, 20); ctx.fill();
+  ctx.strokeStyle = 'rgba(242,201,76,0.35)'; ctx.lineWidth = 1;
+  render.roundRect(ctx, FIELD.width/2 - 260, 620, 520, 40, 20); ctx.stroke();
+  ctx.fillStyle = PALETTE.muted; ctx.font = `12px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(`Your deck: ${state ? state.player.deck.length : 24} cards   ·   Owned relics: ${(progress.relics || []).length}`, FIELD.width/2, 640);
+  for (let i = 0; i < 8; i++) {
+    const rx = 90 + i * 150;
+    const rg = ctx.createRadialGradient(rx, 760, 2, rx, 760, 40);
+    rg.addColorStop(0, 'rgba(242,201,76,0.18)');
+    rg.addColorStop(1, 'rgba(242,201,76,0)');
+    ctx.fillStyle = rg;
+    ctx.fillRect(rx - 40, 720, 80, 80);
   }
   for (const b of bs) render.drawButton(ctx, b, b === hoveredButton);
 }
@@ -912,9 +929,9 @@ function runShot(name) {
   if (name === 'title') { screen = 'title'; }
   else if (name === 'cover') { state = stageCover(seed); screen = 'play'; }
   else if (name === 'draft') {
-    draftChoices = [CARDS[0].id, CARDS[5].id, CARDS[10].id];
     relicDraftChoices = ['relic_energy', 'relic_shield', 'relic_draw'];
-    state = createDuelState(seed, 0, starterDeck(), ['relic_energy']);
+    draftChoices = [CARDS[0].id, CARDS[5].id, CARDS[10].id];
+    state = createDuelState(seed, 0, starterDeck(), ['relic_energy', 'relic_shield']);
     state.victory = true;
     state.winner = 'player';
     state.rivalName = 'Pip';
@@ -922,7 +939,7 @@ function runShot(name) {
     state.player.hp = 24;
     state.playerTurns = 7;
     state.cardsPlayed = 12;
-    screen = 'draft';
+    screen = 'relicdraft';
   }
   else if (name === 'collection') { screen = 'collection'; state = createDuelState(seed, 0, starterDeck()); collectionFilter = 'all'; }
   else if (name === 'boss') { state = stageBoss(seed); screen = 'play'; }

@@ -37,7 +37,7 @@ export function buttonsFor(screen, state) {
     bs.push({ id: 'title', label: 'Title', x: cx - 60, y: 580, w: 120, h: 40 });
   } else if (screen === 'relicdraft') {
     for (let i = 0; i < 3; i++) {
-      bs.push({ id: 'relicdraft_' + i, label: 'Choose', x: 260 + i * 270, y: 590, w: 220, h: 40 });
+      bs.push({ id: 'relicdraft_' + i, label: 'Choose', x: 260 + i * 270, y: 580, w: 220, h: 40 });
     }
   } else if (screen === 'draft') {
     for (let i = 0; i < 3; i++) {

@@ -366,7 +366,7 @@ export function drawArt(c, art, suit, x, y, w, h, card) {
     c.beginPath(); c.arc(ex - r * 0.15, ey - r * 0.2, r * 0.22, 0, Math.PI * 2); c.fill();
   }
 
-  if (art === 'fox' || art === 'hound' || art === 'viper' || art === 'imp') {
+  if (art === 'fox' || art === 'viper') {
     ell(c, cx, cy + h * 0.12, w * 0.24, h * 0.20);
     ell(c, cx, cy - h * 0.12, w * 0.17, h * 0.16);
     c.fillStyle = col;
@@ -388,6 +388,67 @@ export function drawArt(c, art, suit, x, y, w, h, card) {
     c.fillRect(cx - w * 0.16, cy + h * 0.26, 5, h * 0.14);
     c.fillRect(cx + w * 0.11, cy + h * 0.26, 5, h * 0.14);
     eye(cx + w * 0.07, cy - h * 0.14, 5);
+  } else if (art === 'imp') {
+    // small imp: horns, bat wings, tail
+    ell(c, cx, cy + h * 0.10, w * 0.18, h * 0.16);
+    ell(c, cx, cy - h * 0.14, w * 0.13, h * 0.12);
+    // horns
+    c.beginPath(); c.moveTo(cx - 8, cy - h * 0.22); c.lineTo(cx - 16, cy - h * 0.40); c.lineTo(cx - 2, cy - h * 0.28); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(cx + 8, cy - h * 0.22); c.lineTo(cx + 16, cy - h * 0.40); c.lineTo(cx + 2, cy - h * 0.28); c.closePath(); c.fill();
+    // wings
+    c.fillStyle = 'rgba(0,0,0,0.35)';
+    ell(c, cx - w * 0.26, cy, w * 0.16, h * 0.22, -0.5);
+    ell(c, cx + w * 0.26, cy, w * 0.16, h * 0.22, 0.5);
+    c.fillStyle = col;
+    // tail
+    c.strokeStyle = col; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(cx - w * 0.16, cy + h * 0.16); c.quadraticCurveTo(cx - w * 0.34, cy + h * 0.02, cx - w * 0.28, cy - h * 0.10); c.stroke();
+    // belly
+    c.fillStyle = 'rgba(255,255,255,0.20)';
+    ell(c, cx, cy + h * 0.12, w * 0.09, h * 0.07);
+    c.fillStyle = col;
+    eye(cx + w * 0.05, cy - h * 0.14, 4);
+  } else if (art === 'hound') {
+    // quadruped hound: longer body, floppy ears
+    ell(c, cx, cy + h * 0.14, w * 0.30, h * 0.16);
+    ell(c, cx + w * 0.18, cy - h * 0.02, w * 0.16, h * 0.14);
+    // ears
+    ell(c, cx + w * 0.08, cy - h * 0.22, w * 0.09, h * 0.14, -0.4);
+    ell(c, cx + w * 0.28, cy - h * 0.22, w * 0.09, h * 0.14, 0.4);
+    // snout
+    ell(c, cx + w * 0.30, cy + h * 0.02, w * 0.12, h * 0.08);
+    c.fillStyle = 'rgba(0,0,0,0.5)';
+    ell(c, cx + w * 0.34, cy + h * 0.02, w * 0.04, h * 0.03);
+    c.fillStyle = col;
+    // legs
+    for (const lx of [-0.22, -0.08, 0.12, 0.24]) {
+      c.fillRect(cx + w * lx, cy + h * 0.24, 5, h * 0.18);
+    }
+    // tail
+    c.strokeStyle = col; c.lineWidth = 5;
+    c.beginPath(); c.moveTo(cx - w * 0.28, cy + h * 0.10); c.quadraticCurveTo(cx - w * 0.40, cy - h * 0.05, cx - w * 0.34, cy - h * 0.20); c.stroke();
+    // belly
+    c.fillStyle = 'rgba(255,255,255,0.20)';
+    ell(c, cx, cy + h * 0.18, w * 0.16, h * 0.08);
+    c.fillStyle = col;
+    eye(cx + w * 0.24, cy - h * 0.06, 4);
+  } else if (art === 'berserker') {
+    // bigger hound-like berserker with spikes
+    ell(c, cx, cy + h * 0.12, w * 0.26, h * 0.20);
+    ell(c, cx, cy - h * 0.12, w * 0.18, h * 0.16);
+    // spikes along back
+    c.fillStyle = 'rgba(0,0,0,0.35)';
+    for (let i = -2; i <= 2; i++) {
+      c.beginPath(); c.moveTo(cx + i * 8, cy); c.lineTo(cx + i * 8 - 4, cy - h * 0.30); c.lineTo(cx + i * 8 + 4, cy - h * 0.30); c.closePath(); c.fill();
+    }
+    c.fillStyle = col;
+    // horns
+    c.beginPath(); c.moveTo(cx - 10, cy - h * 0.24); c.lineTo(cx - 22, cy - h*0.46); c.lineTo(cx - 4, cy - h*0.30); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(cx + 10, cy - h * 0.24); c.lineTo(cx + 22, cy - h*0.46); c.lineTo(cx + 4, cy - h*0.30); c.closePath(); c.fill();
+    // legs
+    c.fillRect(cx - w*0.18, cy + h*0.26, 6, h*0.18);
+    c.fillRect(cx + w*0.12, cy + h*0.26, 6, h*0.18);
+    eye(cx + w*0.06, cy - h*0.14, 5);
   } else if (art === 'crane') {
     // body
     ell(c, cx, cy + h * 0.18, w * 0.20, h * 0.16);
@@ -406,7 +467,7 @@ export function drawArt(c, art, suit, x, y, w, h, card) {
     c.fillRect(cx + 4, cy + h * 0.30, 3, h * 0.18);
     // eye
     eye(cx + 6, cy - h * 0.40, 4);
-  } else if (art === 'koi' || art === 'eel' || art === 'leviathan') {
+  } else if (art === 'koi' || art === 'eel') {
     ell(c, cx, cy, w * 0.34, h * 0.19);
     // tail fins
     c.beginPath(); c.moveTo(cx - w * 0.30, cy); c.lineTo(cx - w * 0.52, cy - h * 0.20); c.lineTo(cx - w * 0.44, cy); c.lineTo(cx - w * 0.52, cy + h * 0.20); c.closePath(); c.fill();
@@ -421,7 +482,26 @@ export function drawArt(c, art, suit, x, y, w, h, card) {
     ell(c, cx, cy + h * 0.05, w * 0.26, h * 0.08, 0, 'rgba(255,255,255,0.18)');
     c.fillStyle = col;
     eye(cx + w * 0.22, cy - h * 0.03, 5);
-  } else if (art === 'moth' || art === 'sprite') {
+  } else if (art === 'leviathan') {
+    // serpent coils + fins
+    c.fillStyle = col;
+    // coils
+    for (let i = 0; i < 3; i++) {
+      ell(c, cx - w * 0.10 + i * 8, cy - h * 0.18 + i * h * 0.18, w * 0.34 - i * 4, h * 0.12);
+    }
+    // head
+    ell(c, cx + w * 0.22, cy - h * 0.24, w * 0.16, h * 0.12);
+    // jaw
+    c.beginPath(); c.moveTo(cx + w * 0.30, cy - h * 0.20); c.lineTo(cx + w * 0.42, cy - h * 0.16); c.lineTo(cx + w * 0.30, cy - h * 0.12); c.closePath(); c.fill();
+    // fins
+    c.beginPath(); c.moveTo(cx - w * 0.10, cy); c.lineTo(cx - w * 0.30, cy - h * 0.18); c.lineTo(cx - w * 0.22, cy); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(cx + w * 0.05, cy + h * 0.05); c.lineTo(cx - w * 0.15, cy + h * 0.22); c.lineTo(cx + w * 0.12, cy + h * 0.12); c.closePath(); c.fill();
+    // scales
+    c.strokeStyle = 'rgba(255,255,255,0.25)'; c.lineWidth = 1;
+    for (let i = -2; i <= 2; i++) { c.beginPath(); c.arc(cx + i * 10, cy, 6, 0, Math.PI); c.stroke(); }
+    // eye
+    eye(cx + w * 0.28, cy - h * 0.26, 4);
+  } else if (art === 'moth') {
     // wings (behind body)
     c.fillStyle = col;
     ell(c, cx - w * 0.26, cy + h * 0.02, w * 0.26, h * 0.34, -0.35);
@@ -452,8 +532,27 @@ export function drawArt(c, art, suit, x, y, w, h, card) {
     c.fillStyle = 'rgba(255,230,140,0.6)';
     ell(c, cx, cy + h * 0.02, w * 0.05, h * 0.06, 0, 'rgba(255,230,140,0.6)');
     c.fillStyle = col;
+  } else if (art === 'sprite') {
+    // small floating sprite orb
+    const g = c.createRadialGradient(cx, cy, 4, cx, cy, w * 0.32);
+    g.addColorStop(0, 'rgba(255,255,255,0.9)');
+    g.addColorStop(0.5, col);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g;
+    c.beginPath(); c.arc(cx, cy, w * 0.32, 0, Math.PI * 2); c.fill();
+    // sparkles
+    c.fillStyle = 'rgba(255,255,255,0.8)';
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3;
+      c.beginPath(); c.arc(cx + Math.cos(a) * w * 0.22, cy + Math.sin(a) * h * 0.22, 2.5, 0, Math.PI * 2); c.fill();
+    }
+    eye(cx, cy, 4);
   } else if (art === 'tortoise' || art === 'wall') {
     ell(c, cx, cy, w * 0.32, h * 0.25);
+    // shield in front for guard
+    c.fillStyle = 'rgba(90,169,255,0.7)';
+    c.beginPath(); c.moveTo(cx + w*0.10, cy - h*0.20); c.lineTo(cx + w*0.30, cy - h*0.05); c.lineTo(cx + w*0.26, cy + h*0.20); c.lineTo(cx + w*0.10, cy + h*0.28); c.closePath(); c.fill();
+    c.fillStyle = col;
     // shell rings
     c.strokeStyle = 'rgba(0,0,0,0.28)';
     c.lineWidth = 2;
@@ -467,6 +566,29 @@ export function drawArt(c, art, suit, x, y, w, h, card) {
     ell(c, cx + w * 0.24, cy + h * 0.22, w * 0.09, h * 0.07);
     // eye
     eye(cx + w * 0.36, cy - h * 0.08, 3);
+  } else if (art === 'warden') {
+    // humanoid warden with lantern staff
+    // cloak body
+    c.beginPath(); c.moveTo(cx, cy - h*0.32); c.lineTo(cx + w*0.22, cy + h*0.28); c.lineTo(cx - w*0.22, cy + h*0.28); c.closePath(); c.fill();
+    // shoulders
+    ell(c, cx, cy - h*0.10, w*0.26, h*0.10);
+    // head
+    ell(c, cx, cy - h*0.34, w*0.14, h*0.13);
+    // hood
+    c.fillStyle = 'rgba(0,0,0,0.35)';
+    c.beginPath(); c.arc(cx, cy - h*0.34, w*0.16, Math.PI, Math.PI*2); c.fill();
+    c.fillStyle = col;
+    // lantern staff
+    c.strokeStyle = col; c.lineWidth = 4;
+    c.beginPath(); c.moveTo(cx + w*0.18, cy + h*0.10); c.lineTo(cx + w*0.34, cy - h*0.18); c.stroke();
+    c.fillStyle = 'rgba(242,201,76,0.9)';
+    roundRect(c, cx + w*0.28, cy - h*0.30, 22, 28, 5); c.fill();
+    c.fillStyle = col;
+    // glow
+    c.fillStyle = 'rgba(242,201,76,0.35)';
+    c.beginPath(); c.arc(cx + w*0.39, cy - h*0.16, 16, 0, Math.PI*2); c.fill();
+    c.fillStyle = col;
+    eye(cx + w*0.05, cy - h*0.36, 4);
   } else if (art === 'treant') {
     // roots
     c.fillStyle = '#3a2416';
@@ -532,7 +654,7 @@ export function drawArt(c, art, suit, x, y, w, h, card) {
     c.fillStyle = g2;
     c.fillRect(cx - 48, cy - 48, 96, 96);
     c.fillStyle = col;
-  } else if (art === 'stag' || art === 'drake' || art === 'phoenix') {
+  } else if (art === 'stag') {
     ell(c, cx, cy + h * 0.12, w * 0.26, h * 0.20);
     ell(c, cx, cy - h * 0.10, w * 0.16, h * 0.14);
     // wings / horns
@@ -553,6 +675,51 @@ export function drawArt(c, art, suit, x, y, w, h, card) {
     c.beginPath(); c.moveTo(cx + 12, cy - h * 0.10); c.lineTo(cx + 28, cy - h * 0.08); c.lineTo(cx + 12, cy - h * 0.06); c.closePath(); c.fill();
     c.fillStyle = col;
     eye(cx + w * 0.06, cy - h * 0.12, 4);
+  } else if (art === 'drake') {
+    // dragon: horns, wing membranes, tail, snout
+    ell(c, cx, cy + h * 0.10, w * 0.26, h * 0.20);
+    ell(c, cx - w * 0.02, cy - h * 0.14, w * 0.16, h * 0.14);
+    // horns
+    c.beginPath(); c.moveTo(cx - 6, cy - h * 0.24); c.lineTo(cx - 18, cy - h * 0.46); c.lineTo(cx, cy - h * 0.30); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(cx + 6, cy - h * 0.24); c.lineTo(cx + 18, cy - h * 0.46); c.lineTo(cx, cy - h * 0.30); c.closePath(); c.fill();
+    // wings
+    c.fillStyle = 'rgba(0,0,0,0.40)';
+    c.beginPath(); c.moveTo(cx - w*0.10, cy - h*0.05); c.lineTo(cx - w*0.42, cy - h*0.30); c.lineTo(cx - w*0.30, cy + h*0.05); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(cx + w*0.10, cy - h*0.05); c.lineTo(cx + w*0.42, cy - h*0.30); c.lineTo(cx + w*0.30, cy + h*0.05); c.closePath(); c.fill();
+    c.fillStyle = col;
+    // snout
+    c.beginPath(); c.moveTo(cx + w*0.12, cy - h*0.10); c.lineTo(cx + w*0.34, cy - h*0.06); c.lineTo(cx + w*0.12, cy - h*0.02); c.closePath(); c.fill();
+    // tail
+    c.strokeStyle = col; c.lineWidth = 6;
+    c.beginPath(); c.moveTo(cx - w*0.20, cy + h*0.16); c.quadraticCurveTo(cx - w*0.40, cy + h*0.30, cx - w*0.30, cy + h*0.44); c.stroke();
+    // legs
+    c.fillRect(cx - w*0.16, cy + h*0.26, 5, h*0.16);
+    c.fillRect(cx + w*0.10, cy + h*0.26, 5, h*0.16);
+    eye(cx + w*0.06, cy - h*0.14, 4);
+  } else if (art === 'phoenix') {
+    // feathered wings + tail plumes + beak
+    ell(c, cx, cy + h*0.10, w*0.22, h*0.18);
+    ell(c, cx, cy - h*0.12, w*0.14, h*0.12);
+    // wings feathered
+    for (let i = 0; i < 5; i++) {
+      const a = -0.8 + i * 0.4;
+      c.save(); c.translate(cx, cy); c.rotate(a);
+      c.fillStyle = col; c.fillRect(-w*0.02, -h*0.40, 4, h*0.28);
+      c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(-w*0.02, -h*0.40, 2, h*0.28);
+      c.restore();
+    }
+    // tail plumes
+    c.strokeStyle = col; c.lineWidth = 3;
+    for (let i = -2; i <= 2; i++) {
+      c.beginPath(); c.moveTo(cx - 4, cy + h*0.20); c.quadraticCurveTo(cx - 10 + i*4, cy + h*0.40, cx - 14 + i*6, cy + h*0.52); c.stroke();
+    }
+    // beak
+    c.fillStyle = 'rgba(255,220,120,0.9)';
+    c.beginPath(); c.moveTo(cx + 10, cy - h*0.10); c.lineTo(cx + 26, cy - h*0.08); c.lineTo(cx + 10, cy - h*0.04); c.closePath(); c.fill();
+    c.fillStyle = col;
+    // crest
+    c.beginPath(); c.moveTo(cx - 8, cy - h*0.22); c.lineTo(cx, cy - h*0.42); c.lineTo(cx + 8, cy - h*0.22); c.closePath(); c.fill();
+    eye(cx + w*0.05, cy - h*0.13, 4);
   } else if (art === 'archer') {
     c.fillRect(cx - 6, cy - h * 0.28, 12, h * 0.55);
     ell(c, cx, cy - h * 0.38, 11, 11);
@@ -585,13 +752,13 @@ export function drawArt(c, art, suit, x, y, w, h, card) {
       c.beginPath(); c.moveTo(cx - 3, ty); c.lineTo(cx - 12, ty - 4); c.stroke();
       c.beginPath(); c.moveTo(cx + 3, ty); c.lineTo(cx + 12, ty - 4); c.stroke();
     }
-  } else if (art === 'burst' || art === 'shield' || art === 'wave' || art === 'rain' || art === 'sunburst' || art === 'inferno') {
+  } else if (art === 'burst' || art === 'shield' || art === 'wave' || art === 'rain' || art === 'sunburst' || art === 'inferno' || art === 'heal' || art === 'firebolt' || art === 'cinder' || art === 'ripple' || art === 'surge' || art === 'vines' || art === 'whip' || art === 'bloom' || art === 'wrath' || art === 'sprout') {
     if (art === 'shield') {
       c.beginPath(); c.moveTo(cx, cy - h * 0.38); c.lineTo(cx + w * 0.28, cy - h * 0.16); c.lineTo(cx + w * 0.24, cy + h * 0.22); c.lineTo(cx, cy + h * 0.34); c.lineTo(cx - w * 0.24, cy + h * 0.22); c.lineTo(cx - w * 0.28, cy - h * 0.16); c.closePath(); c.fill();
       c.fillStyle = 'rgba(255,255,255,0.45)';
       c.beginPath(); c.moveTo(cx, cy - h * 0.22); c.lineTo(cx + w * 0.14, cy - h * 0.06); c.lineTo(cx + w * 0.12, cy + h * 0.14); c.lineTo(cx, cy + h * 0.22); c.lineTo(cx - w * 0.12, cy + h * 0.14); c.lineTo(cx - w * 0.14, cy - h * 0.06); c.closePath(); c.fill();
       c.fillStyle = col;
-    } else if (art === 'wave' || art === 'rain') {
+    } else if (art === 'wave' || art === 'rain' || art === 'ripple' || art === 'surge') {
       c.strokeStyle = col; c.lineWidth = 6;
       for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(cx, cy + i * 8 - 8, w * 0.34 - i * 8, Math.PI * 1.08, Math.PI * 1.92); c.stroke(); }
       if (art === 'rain') {
@@ -601,8 +768,62 @@ export function drawArt(c, art, suit, x, y, w, h, card) {
         for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(cx - 28 + i * 10, cy + 22, 3.5, 0, Math.PI * 2); c.fill(); }
         c.fillStyle = col;
       }
-    } else {
-      // burst / sunburst / inferno
+    } else if (art === 'firebolt') {
+      // bolt with trail
+      c.strokeStyle = col; c.lineWidth = 6;
+      c.beginPath(); c.moveTo(cx - w*0.30, cy + h*0.20); c.lineTo(cx + w*0.32, cy - h*0.24); c.stroke();
+      c.fillStyle = 'rgba(255,255,255,0.9)';
+      c.beginPath(); c.arc(cx + w*0.32, cy - h*0.24, 6, 0, Math.PI*2); c.fill();
+      // trail sparks
+      c.fillStyle = 'rgba(255,200,120,0.7)';
+      for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(cx - w*0.20 + i*12, cy + h*0.10 - i*8, 3, 0, Math.PI*2); c.fill(); }
+      c.fillStyle = col;
+    } else if (art === 'cinder') {
+      // embers
+      c.fillStyle = col;
+      for (let i = 0; i < 7; i++) {
+        const rx = cx - w*0.30 + i * (w*0.60/6);
+        const ry = cy + Math.sin(i)*10;
+        c.beginPath(); c.arc(rx, ry, 4 + (i%3), 0, Math.PI*2); c.fill();
+      }
+      c.fillStyle = 'rgba(255,180,80,0.7)';
+      for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(cx - w*0.25 + i*14, cy - 10 + i*4, 2.5, 0, Math.PI*2); c.fill(); }
+      c.fillStyle = col;
+    } else if (art === 'heal') {
+      // concentric glow rings
+      for (let i = 3; i >= 1; i--) {
+        c.strokeStyle = col; c.lineWidth = 3;
+        c.globalAlpha = 0.3 + i*0.2;
+        c.beginPath(); c.arc(cx, cy, w*0.12*i, 0, Math.PI*2); c.stroke();
+      }
+      c.globalAlpha = 1;
+      c.fillStyle = 'rgba(255,255,255,0.9)';
+      ell(c, cx, cy, w*0.10, h*0.10, 0, 'rgba(255,255,255,0.9)');
+      c.fillStyle = col;
+    } else if (art === 'vines' || art === 'whip') {
+      // vines
+      c.strokeStyle = col; c.lineWidth = 4;
+      for (let i = -2; i <= 2; i++) {
+        c.beginPath(); c.moveTo(cx + i*10, cy + h*0.30); c.quadraticCurveTo(cx + i*10 + 12, cy, cx + i*10, cy - h*0.30); c.stroke();
+      }
+      c.fillStyle = col;
+      for (let i = -2; i <= 2; i++) {
+        c.beginPath(); c.ellipse(cx + i*10 + 6, cy + (i%2)*12, 8, 5, 0.5, 0, Math.PI*2); c.fill();
+      }
+    } else if (art === 'wrath') {
+      // big burst
+      for (let i = 0; i < 16; i++) {
+        const a = i * Math.PI / 8;
+        c.beginPath();
+        c.moveTo(cx + Math.cos(a) * 12, cy + Math.sin(a) * 12);
+        c.lineTo(cx + Math.cos(a) * w * 0.44, cy + Math.sin(a) * w * 0.44);
+        c.lineWidth = 5; c.strokeStyle = col; c.stroke();
+      }
+      ell(c, cx, cy, w * 0.18, h * 0.18);
+      c.fillStyle = 'rgba(255,255,255,0.9)';
+      ell(c, cx, cy, w * 0.09, h * 0.09, 0, 'rgba(255,255,255,0.9)');
+      c.fillStyle = col;
+    } else if (art === 'inferno') {
       for (let i = 0; i < 12; i++) {
         const a = i * Math.PI / 6;
         c.beginPath();
@@ -614,12 +835,22 @@ export function drawArt(c, art, suit, x, y, w, h, card) {
       c.fillStyle = 'rgba(255,255,255,0.8)';
       ell(c, cx, cy, w * 0.08, h * 0.08, 0, 'rgba(255,255,255,0.8)');
       c.fillStyle = col;
-      // flame overlay for inferno
-      if (art === 'inferno') {
-        c.fillStyle = 'rgba(255,180,80,0.7)';
-        c.beginPath(); c.moveTo(cx, cy - h * 0.42); c.quadraticCurveTo(cx + w * 0.22, cy, cx, cy + h * 0.42); c.quadraticCurveTo(cx - w * 0.22, cy, cx, cy - h * 0.42); c.fill();
-        c.fillStyle = col;
+      c.fillStyle = 'rgba(255,180,80,0.7)';
+      c.beginPath(); c.moveTo(cx, cy - h * 0.42); c.quadraticCurveTo(cx + w * 0.22, cy, cx, cy + h * 0.42); c.quadraticCurveTo(cx - w * 0.22, cy, cx, cy - h * 0.42); c.fill();
+      c.fillStyle = col;
+    } else {
+      // sunburst / burst default
+      for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI / 6;
+        c.beginPath();
+        c.moveTo(cx + Math.cos(a) * 10, cy + Math.sin(a) * 10);
+        c.lineTo(cx + Math.cos(a) * w * 0.40, cy + Math.sin(a) * w * 0.40);
+        c.lineWidth = 4; c.strokeStyle = col; c.stroke();
       }
+      ell(c, cx, cy, w * 0.16, h * 0.16);
+      c.fillStyle = 'rgba(255,255,255,0.8)';
+      ell(c, cx, cy, w * 0.08, h * 0.08, 0, 'rgba(255,255,255,0.8)');
+      c.fillStyle = col;
     }
   } else {
     ell(c, cx, cy, w * 0.26, h * 0.26);
@@ -653,12 +884,12 @@ export function drawCardFace(c, card, x, y, w, h, opts = {}) {
 
   // cost gem
   c.fillStyle = '#2a1f3d';
-  c.beginPath(); c.arc(x + 17, y + 17, 15, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.arc(x + 20, y + 20, 14, 0, Math.PI * 2); c.fill();
   c.fillStyle = PALETTE.gold;
-  c.font = `bold ${Math.round(w * 0.16)}px ${FONT}`;
+  c.font = `bold ${Math.round(w * 0.15)}px ${FONT}`;
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  c.fillText(card.cost, x + 17, y + 17);
+  c.fillText(card.cost, x + 20, y + 20);
 
   // suit icon
   drawSuitIcon(c, card.suit, x + w - 17, y + 17, 17);
