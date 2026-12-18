@@ -667,7 +667,7 @@ export function drawCardFace(c, card, x, y, w, h, opts = {}) {
   const artX = x + 8;
   const artY = y + 34;
   const artW = w - 16;
-  const artH = h > 250 ? Math.round(h * 0.45) : Math.round(h * 0.28);
+  const artH = h > 250 ? Math.round(h * 0.40) : Math.round(h * 0.24);
   c.fillStyle = 'rgba(0,0,0,0.35)';
   roundRect(c, artX, artY, artW, artH, 7);
   c.fill();
@@ -678,7 +678,7 @@ export function drawCardFace(c, card, x, y, w, h, opts = {}) {
   c.restore();
 
   // name
-  const nameGap = h > 250 ? 7 : 5;
+  const nameGap = h > 250 ? 7 : 4;
   const nameY = artY + artH + nameGap;
   c.fillStyle = PALETTE.text;
   c.font = `bold ${Math.round(w * 0.12)}px ${FONT}`;
@@ -688,24 +688,37 @@ export function drawCardFace(c, card, x, y, w, h, opts = {}) {
 
   // type + keywords
   const typeLine = (card.type === 'creature' ? 'Creature' : 'Spell') + (card.keywords && card.keywords.length ? ' · ' + card.keywords.join(' · ') : '');
-  const typeGap = h > 250 ? Math.round(w * 0.13) : Math.round(w * 0.11);
+  const typeGap = h > 250 ? Math.round(w * 0.11) : Math.round(w * 0.10);
   c.fillStyle = suit.color;
   c.font = `${Math.round(w * 0.09)}px ${FONT}`;
   c.fillText(typeLine, x + w / 2, nameY + typeGap, w - 12);
 
   // rules
-  const rulesGap = h > 250 ? Math.round(w * 0.09) + 6 : Math.round(w * 0.08) + 3;
+  const rulesGap = h > 250 ? Math.round(w * 0.07) + 6 : Math.round(w * 0.07) + 2;
   const rulesY = nameY + typeGap + rulesGap;
-  const ruleLineH = Math.round(w * 0.085) * 1.18;
   c.fillStyle = PALETTE.muted;
-  c.font = `${Math.round(w * 0.085)}px ${FONT}`;
   c.textAlign = 'center';
   c.textBaseline = 'top';
-  const maxRuleLines = Math.max(1, Math.floor((y + h - 36 - rulesY) / ruleLineH));
   // narrower text column keeps rules clear of the ATK/HP badges at the bottom corners
   const ruleColW = w - 40;
   const ruleColX = x + 20;
-  wrapText(c, card.rules, ruleColX, rulesY, ruleColW, ruleLineH, Math.min(3, maxRuleLines));
+  const bottomMargin = 30;
+  const availableH = (y + h - bottomMargin) - rulesY;
+  // auto-fit font size so the full rules text fits (no ellipsis)
+  let ruleFontSize = Math.max(8, Math.round(w * 0.08));
+  let ruleLines = [];
+  for (let fs = ruleFontSize; fs >= 7; fs--) {
+    c.font = `${fs}px ${FONT}`;
+    const candidate = wrapLines(c, card.rules, ruleColW);
+    const lh = Math.max(10, Math.round(fs * 1.15));
+    const maxLines = Math.max(1, Math.floor(availableH / lh));
+    if (candidate.length <= maxLines) { ruleFontSize = fs; ruleLines = candidate; break; }
+    if (fs === 7) { ruleFontSize = 7; ruleLines = candidate; }
+  }
+  c.font = `${ruleFontSize}px ${FONT}`;
+  const ruleLineH = Math.max(10, Math.round(ruleFontSize * 1.15));
+  let yy = rulesY;
+  for (const l of ruleLines) { c.fillText(l, ruleColX + ruleColW / 2, yy); yy += ruleLineH; }
 
   // footer: suit + rarity (fills lower card body on large cards)
   if (h > 250) {
@@ -737,24 +750,21 @@ export function drawCardFace(c, card, x, y, w, h, opts = {}) {
   c.restore();
 }
 
-function wrapText(c, text, x, y, maxWidth, lineHeight, maxLines) {
+function wrapLines(c, text, maxWidth) {
   const words = text.split(' ');
+  const lines = [];
   let line = '';
-  let yy = y;
-  let lines = 0;
   for (let i = 0; i < words.length; i++) {
-    const test = line + words[i] + ' ';
-    if (c.measureText(test).width > maxWidth && line !== '') {
-      c.fillText(line.trim(), x + maxWidth / 2, yy);
-      line = words[i] + ' ';
-      yy += lineHeight;
-      lines++;
-      if (lines >= maxLines) { c.fillText('…', x + maxWidth / 2, yy); return; }
+    const test = line ? line + ' ' + words[i] : words[i];
+    if (c.measureText(test).width > maxWidth && line) {
+      lines.push(line);
+      line = words[i];
     } else {
       line = test;
     }
   }
-  if (line.trim()) c.fillText(line.trim(), x + maxWidth / 2, yy);
+  if (line) lines.push(line);
+  return lines;
 }
 
 export function drawCardBack(c, x, y, w, h) {
