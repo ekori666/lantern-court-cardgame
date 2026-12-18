@@ -332,24 +332,72 @@ export function drawArt(c, art, suit, x, y, w, h, card) {
   const col = SUITS[suit].color;
   const cx = x + w / 2;
   const cy = y + h / 2;
-  // window bg
-  const bg = c.createLinearGradient(x, y, x, y + h);
-  bg.addColorStop(0, 'rgba(255,255,255,0.10)');
-  bg.addColorStop(1, 'rgba(0,0,0,0.22)');
-  c.fillStyle = bg;
+  // === Layered mini-scene background ===
+  // dusk sky gradient per suit
+  const skyTop = { lantern: '#3a2a55', ember: '#4a1f2a', tide: '#1a3a4a', thorn: '#1f3a2a' }[suit] || '#2a1f3d';
+  const skyBot = { lantern: '#f2a04a', ember: '#e5534b', tide: '#3ec6c9', thorn: '#6fcf6f' }[suit] || col;
+  const sky = c.createLinearGradient(x, y, x, y + h);
+  sky.addColorStop(0, skyTop);
+  sky.addColorStop(0.55, skyBot + '55');
+  sky.addColorStop(1, 'rgba(10,6,20,0.85)');
+  c.fillStyle = sky;
   c.fillRect(x, y, w, h);
+
+  // distant silhouette band (hills/buildings/lanterns)
+  c.fillStyle = 'rgba(10,6,20,0.55)';
+  c.beginPath();
+  c.moveTo(x, y + h * 0.62);
+  for (let i = 0; i <= 6; i++) {
+    const px = x + (i / 6) * w;
+    const py = y + h * 0.62 - Math.sin(i * 1.3 + 1) * h * 0.08;
+    c.lineTo(px, py);
+  }
+  c.lineTo(x + w, y + h);
+  c.lineTo(x, y + h);
+  c.closePath();
+  c.fill();
+  // distant lanterns
+  for (let i = 0; i < 5; i++) {
+    const lx = x + (i + 0.5) * (w / 5);
+    const ly = y + h * 0.55 - Math.sin(i * 2.1) * h * 0.06;
+    const lg = c.createRadialGradient(lx, ly, 1, lx, ly, 12);
+    lg.addColorStop(0, 'rgba(242,201,76,0.85)');
+    lg.addColorStop(1, 'rgba(242,201,76,0)');
+    c.fillStyle = lg;
+    c.fillRect(lx - 12, ly - 12, 24, 24);
+    c.fillStyle = 'rgba(242,201,76,0.9)';
+    c.beginPath(); c.arc(lx, ly, 2.5, 0, Math.PI * 2); c.fill();
+  }
+
+  // ground / water reflection at bottom
+  const ground = c.createLinearGradient(x, y + h * 0.78, x, y + h);
+  ground.addColorStop(0, 'rgba(0,0,0,0)');
+  ground.addColorStop(1, 'rgba(0,0,0,0.55)');
+  c.fillStyle = ground;
+  c.fillRect(x, y + h * 0.78, w, h * 0.22);
+  // reflection shimmer
+  c.strokeStyle = col + '44';
+  c.lineWidth = 1;
+  for (let i = 0; i < 4; i++) {
+    c.globalAlpha = 0.35 - i * 0.07;
+    c.beginPath();
+    c.moveTo(x + w * 0.15, y + h * 0.86 + i * 4);
+    c.lineTo(x + w * 0.85, y + h * 0.86 + i * 4);
+    c.stroke();
+  }
+  c.globalAlpha = 1;
 
   suitBackdrop(c, suit, x, y, w, h);
 
   // ground shadow
-  c.fillStyle = 'rgba(0,0,0,0.30)';
+  c.fillStyle = 'rgba(0,0,0,0.35)';
   c.beginPath();
-  c.ellipse(cx, y + h - 5, w * 0.38, h * 0.09, 0, 0, Math.PI * 2);
+  c.ellipse(cx, y + h - 6, w * 0.40, h * 0.09, 0, 0, Math.PI * 2);
   c.fill();
 
   // glow behind subject
-  const glow = c.createRadialGradient(cx, cy - h * 0.05, 4, cx, cy - h * 0.05, w * 0.48);
-  glow.addColorStop(0, col + '66');
+  const glow = c.createRadialGradient(cx, cy - h * 0.05, 4, cx, cy - h * 0.05, w * 0.50);
+  glow.addColorStop(0, col + '77');
   glow.addColorStop(1, 'rgba(0,0,0,0)');
   c.fillStyle = glow;
   c.fillRect(x, y, w, h);
@@ -855,6 +903,14 @@ export function drawArt(c, art, suit, x, y, w, h, card) {
   } else {
     ell(c, cx, cy, w * 0.26, h * 0.26);
   }
+  // rim light pass
+  c.save();
+  const rim = c.createRadialGradient(cx - w * 0.22, cy - h * 0.28, 2, cx - w * 0.22, cy - h * 0.28, w * 0.55);
+  rim.addColorStop(0, 'rgba(255,255,255,0.22)');
+  rim.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = rim;
+  c.fillRect(x, y, w, h);
+  c.restore();
   // outline pass for readability
   c.strokeStyle = 'rgba(0,0,0,0.35)';
   c.lineWidth = 1.5;
@@ -872,6 +928,17 @@ export function drawCardFace(c, card, x, y, w, h, opts = {}) {
   c.lineWidth = 3;
   c.strokeStyle = rarity.color;
   c.stroke();
+  if (opts.synergy) {
+    c.save();
+    c.shadowColor = PALETTE.gold;
+    c.shadowBlur = 18;
+    c.lineWidth = 4;
+    c.strokeStyle = PALETTE.gold;
+    roundRect(c, x, y, w, h, 10);
+    c.stroke();
+    c.shadowBlur = 0;
+    c.restore();
+  }
   c.shadowBlur = 0; c.shadowOffsetY = 0;
 
   // corner ornaments
@@ -898,7 +965,7 @@ export function drawCardFace(c, card, x, y, w, h, opts = {}) {
   const artX = x + 8;
   const artY = y + 34;
   const artW = w - 16;
-  const artH = Math.round(h * 0.42);
+  const artH = Math.round(h * 0.46);
   c.fillStyle = 'rgba(0,0,0,0.35)';
   roundRect(c, artX, artY, artW, artH, 7);
   c.fill();
@@ -921,13 +988,15 @@ export function drawCardFace(c, card, x, y, w, h, opts = {}) {
   const typeLine = (card.type === 'creature' ? 'Creature' : 'Spell') + (card.keywords && card.keywords.length ? ' · ' + card.keywords.join(' · ') : '');
   const typeGap = h > 250 ? Math.round(w * 0.11) : Math.round(w * 0.10);
   c.fillStyle = suit.color;
-  c.font = `${Math.round(w * 0.09)}px ${FONT}`;
+  c.font = `bold ${Math.round(w * 0.09)}px ${FONT}`;
+  c.shadowColor = 'rgba(0,0,0,0.7)'; c.shadowBlur = 3;
   c.fillText(typeLine, x + w / 2, nameY + typeGap, w - 12);
+  c.shadowBlur = 0;
 
   // rules
   const rulesGap = h > 250 ? Math.round(w * 0.07) + 6 : Math.round(w * 0.07) + 2;
   const rulesY = nameY + typeGap + rulesGap;
-  c.fillStyle = PALETTE.muted;
+  c.fillStyle = '#e8e0d0';
   c.textAlign = 'center';
   c.textBaseline = 'top';
   // narrower text column keeps rules clear of the ATK/HP badges at the bottom corners
@@ -1039,8 +1108,8 @@ export function drawCardBack(c, x, y, w, h) {
   c.restore();
 }
 
-export function drawCreature(c, creature, card, x, y, w, h, side, index, selected) {
-  drawCardFace(c, card, x, y, w, h, { atkOverride: creature.atk, hpOverride: creature.hp, hover: selected });
+export function drawCreature(c, creature, card, x, y, w, h, side, index, selected, synergy = false) {
+  drawCardFace(c, card, x, y, w, h, { atkOverride: creature.atk, hpOverride: creature.hp, hover: selected, synergy });
   if (creature.shield > 0) {
     c.strokeStyle = 'rgba(90,169,255,0.9)';
     c.lineWidth = 3;
